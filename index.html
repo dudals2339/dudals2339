@@ -1,0 +1,2976 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>영민 상민 저축 현황</title>
+
+  <!-- Google Fonts: Inter & Noto Sans KR -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- D3.js CDN (목표 시점 자산 구성 도넛 차트) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+
+  <!-- Korean Lunar Calendar CDN (한국천문연구원 KARI 표준 음력↔양력 변환, 1000~2050년) -->
+  <script src="https://cdn.jsdelivr.net/npm/korean-lunar-calendar@0.3.6/dist/korean-lunar-calendar.min.js"></script>
+
+  <style>
+    /* =====================================================================
+       파스텔톤 디자인 시안 3종 CSS 변수 토큰
+       - A. sage  : 세이지 가든 (Sage Garden)
+       - B. peach : 피치 크림 (Peach & Cream)
+       - C. sky   : 스카이 라벤더 (Sky & Lavender)
+       ===================================================================== */
+    :root,
+    [data-theme="sage"] {
+      --theme-name: "세이지 가든";
+      --bg-page: #f3f7f4;
+      --bg-grad-1: rgba(85, 136, 112, 0.10);
+      --bg-grad-2: rgba(212, 147, 120, 0.12);
+      --bg-header: rgba(255, 255, 255, 0.86);
+      --bg-card: #ffffff;
+      --bg-subtle: #edf3ef;
+      --bg-input: #f7faf8;
+      --border: #d9e5dd;
+      --border-strong: #bdd0c3;
+      --text-main: #23332b;
+      --text-sub: #476054;
+      --text-muted: #70887c;
+      --primary: #558870;
+      --primary-hover: #46735e;
+      --primary-soft: #e2efe8;
+      --accent: #d49378;
+      --accent-soft: #f9ebe4;
+      --badge-auto-bg: #dff0e7;
+      --badge-auto-text: #2e664b;
+      --badge-manual-bg: #e7edf8;
+      --badge-manual-text: #3d5d8f;
+      --bday-bg: #fdedf0;
+      --bday-text: #b84b68;
+      --bday-border: #f5ccd6;
+      --tag-ym-bg: #e2f1f2;
+      --tag-ym-text: #28636b;
+      --tag-sm-bg: #f9ebe4;
+      --tag-sm-text: #9e543a;
+      --tag-anniv-bg: #fdedf0;
+      --tag-anniv-text: #b04661;
+      --danger: #c95f5f;
+      --danger-soft: #fcecec;
+      --shadow-card: 0 8px 24px -12px rgba(45, 76, 61, 0.14);
+      --radius-card: 22px;
+      --radius-btn: 14px;
+    }
+
+    [data-theme="peach"] {
+      --theme-name: "피치 크림";
+      --bg-page: #fcf6f1;
+      --bg-grad-1: rgba(217, 130, 108, 0.13);
+      --bg-grad-2: rgba(126, 163, 146, 0.12);
+      --bg-header: rgba(255, 251, 248, 0.88);
+      --bg-card: #fffdfb;
+      --bg-subtle: #f7ede5;
+      --bg-input: #fdf6f0;
+      --border: #ecd9cc;
+      --border-strong: #dfc3b0;
+      --text-main: #3d2c26;
+      --text-sub: #664c42;
+      --text-muted: #92756a;
+      --primary: #d9826c;
+      --primary-hover: #c46e59;
+      --primary-soft: #fceae4;
+      --accent: #7ea392;
+      --accent-soft: #e6f1ec;
+      --badge-auto-bg: #e5f1eb;
+      --badge-auto-text: #3e6e59;
+      --badge-manual-bg: #fceae4;
+      --badge-manual-text: #a1523e;
+      --bday-bg: #fff0e6;
+      --bday-text: #b95738;
+      --bday-border: #f4d0be;
+      --tag-ym-bg: #e5f1eb;
+      --tag-ym-text: #356650;
+      --tag-sm-bg: #fceae4;
+      --tag-sm-text: #a64f3a;
+      --tag-anniv-bg: #fdecf1;
+      --tag-anniv-text: #ad4866;
+      --danger: #c65353;
+      --danger-soft: #fdeded;
+      --shadow-card: 0 10px 26px -12px rgba(145, 84, 64, 0.14);
+      --radius-card: 26px;
+      --radius-btn: 16px;
+    }
+
+    [data-theme="sky"] {
+      --theme-name: "스카이 라벤더";
+      --bg-page: #f2f5fc;
+      --bg-grad-1: rgba(94, 132, 212, 0.12);
+      --bg-grad-2: rgba(156, 130, 207, 0.13);
+      --bg-header: rgba(255, 255, 255, 0.87);
+      --bg-card: #ffffff;
+      --bg-subtle: #ecf0fa;
+      --bg-input: #f6f8fd;
+      --border: #d8e0f2;
+      --border-strong: #bcc9e6;
+      --text-main: #222c45;
+      --text-sub: #475678;
+      --text-muted: #6f7f9f;
+      --primary: #5e84d4;
+      --primary-hover: #4a70c1;
+      --primary-soft: #e4ecfc;
+      --accent: #9c82cf;
+      --accent-soft: #f0eafb;
+      --badge-auto-bg: #e3f3ec;
+      --badge-auto-text: #2c6c56;
+      --badge-manual-bg: #e9e4f8;
+      --badge-manual-text: #5f4896;
+      --bday-bg: #fdedf4;
+      --bday-text: #ae4873;
+      --bday-border: #f3c8dc;
+      --tag-ym-bg: #e4ecfc;
+      --tag-ym-text: #3858a1;
+      --tag-sm-bg: #f0eafb;
+      --tag-sm-text: #6548a1;
+      --tag-anniv-bg: #fdedf4;
+      --tag-anniv-text: #ae4873;
+      --danger: #c9586a;
+      --danger-soft: #fdedf0;
+      --shadow-card: 0 8px 24px -12px rgba(59, 82, 138, 0.15);
+      --radius-card: 20px;
+      --radius-btn: 12px;
+    }
+
+    /* 기본 타이포그래피 & 배경 */
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: 'Inter', 'Noto Sans KR', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background-color: var(--bg-page);
+      background-image:
+        radial-gradient(circle at 8% 4%, var(--bg-grad-1), transparent 36%),
+        radial-gradient(circle at 92% 6%, var(--bg-grad-2), transparent 34%);
+      background-attachment: fixed;
+      color: var(--text-main);
+      transition: background-color 0.25s ease, color 0.25s ease;
+      overflow-x: hidden;
+    }
+
+    /* 공통 테마 유틸리티 클래스 */
+    .t-header {
+      background-color: var(--bg-header);
+      border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+
+    .t-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-card);
+      box-shadow: var(--shadow-card);
+      transition: background-color 0.25s ease, border-color 0.25s ease, border-radius 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .t-subtle {
+      background-color: var(--bg-subtle);
+      transition: background-color 0.25s ease;
+    }
+
+    .t-border {
+      border-color: var(--border);
+    }
+
+    .t-text-main { color: var(--text-main); }
+    .t-text-sub { color: var(--text-sub); }
+    .t-text-muted { color: var(--text-muted); }
+    .t-primary-text { color: var(--primary); }
+    .t-accent-text { color: var(--accent); }
+
+    .t-primary-bg {
+      background-color: var(--primary);
+      color: #ffffff;
+    }
+
+    .t-primary-soft {
+      background-color: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    .t-accent-soft {
+      background-color: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .t-badge-auto {
+      background-color: var(--badge-auto-bg);
+      color: var(--badge-auto-text);
+    }
+
+    .t-badge-manual {
+      background-color: var(--badge-manual-bg);
+      color: var(--badge-manual-text);
+    }
+
+    .t-badge-bday {
+      background-color: var(--bday-bg);
+      color: var(--bday-text);
+      border: 1px solid var(--bday-border);
+    }
+
+    .t-btn-primary {
+      background-color: var(--primary);
+      color: #ffffff;
+      border-radius: var(--radius-btn);
+      transition: background-color 0.2s ease, transform 0.15s ease, box-shadow 0.2s ease;
+      cursor: pointer;
+    }
+    .t-btn-primary:hover {
+      background-color: var(--primary-hover);
+      box-shadow: 0 6px 14px -6px var(--primary);
+    }
+    .t-btn-primary:active {
+      transform: scale(0.98);
+    }
+
+    .t-btn-outline {
+      background-color: var(--bg-card);
+      color: var(--text-sub);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-btn);
+      transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+      cursor: pointer;
+    }
+    .t-btn-outline:hover {
+      background-color: var(--bg-subtle);
+      color: var(--text-main);
+    }
+
+    .t-btn-danger {
+      background-color: var(--danger-soft);
+      color: var(--danger);
+      border-radius: var(--radius-btn);
+      transition: opacity 0.2s ease;
+      cursor: pointer;
+    }
+    .t-btn-danger:hover {
+      opacity: 0.85;
+    }
+
+    .t-input {
+      background-color: var(--bg-input);
+      border: 1px solid var(--border-strong);
+      color: var(--text-main);
+      border-radius: 12px;
+      outline: none;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+    }
+    .t-input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px var(--primary-soft);
+    }
+
+    .t-nav-pill {
+      color: var(--text-sub);
+      border-radius: 9999px;
+      transition: background-color 0.2s ease, color 0.2s ease;
+      cursor: pointer;
+    }
+    .t-nav-pill:hover {
+      background-color: var(--bg-subtle);
+      color: var(--text-main);
+    }
+    .t-nav-pill.active {
+      background-color: var(--primary);
+      color: #ffffff;
+    }
+
+    /* 테마 스위처 버튼 */
+    .theme-chip {
+      border: 1.5px solid var(--border);
+      background-color: var(--bg-card);
+      color: var(--text-sub);
+      border-radius: 9999px;
+      transition: all 0.2s ease;
+      cursor: pointer;
+    }
+    .theme-chip:hover {
+      border-color: var(--border-strong);
+      color: var(--text-main);
+    }
+    .theme-chip.active {
+      border-color: var(--primary);
+      background-color: var(--primary-soft);
+      color: var(--text-main);
+      font-weight: 700;
+    }
+
+    /* 캘린더 셀 스타일 */
+    .cal-cell {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      transition: border-color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
+      cursor: pointer;
+      min-width: 0;
+    }
+    .cal-cell:hover {
+      border-color: var(--border-strong);
+      background-color: var(--bg-input);
+    }
+    .cal-cell.is-outside {
+      background-color: var(--bg-subtle);
+      opacity: 0.52;
+    }
+    .cal-cell.is-selected {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px var(--primary-soft);
+      background-color: var(--bg-input);
+    }
+    .cal-cell.is-today:not(.is-selected) {
+      border-color: var(--accent);
+    }
+
+    /* 캘린더 태그 컬러 */
+    .tag-chip-together { background-color: var(--primary-soft); color: var(--primary); }
+    .tag-chip-youngmin { background-color: var(--tag-ym-bg); color: var(--tag-ym-text); }
+    .tag-chip-sangmin  { background-color: var(--tag-sm-bg); color: var(--tag-sm-text); }
+    .tag-chip-anniv    { background-color: var(--tag-anniv-bg); color: var(--tag-anniv-text); }
+
+    /* 숫자 정렬 */
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* 얇은 스크롤바 */
+    .thin-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .thin-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .thin-scroll::-webkit-scrollbar-thumb {
+      background: var(--border-strong);
+      border-radius: 999px;
+    }
+
+    /* 토스트 */
+    #toast-container {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      align-items: center;
+      pointer-events: none;
+      width: max-content;
+      max-width: calc(100vw - 32px);
+    }
+
+    .toast-item {
+      background-color: var(--text-main);
+      color: #ffffff;
+      padding: 10px 18px;
+      border-radius: 9999px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 10px 24px -8px rgba(0, 0, 0, 0.28);
+      animation: toastSlideUp 0.25s ease;
+      text-align: center;
+    }
+
+    @keyframes toastSlideUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* 페이드 인 */
+    .tab-panel {
+      animation: panelFade 0.22s ease;
+    }
+    @keyframes panelFade {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* 가족 생일 카드 호버 */
+    .bday-card {
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      transition: border-color 0.2s ease, transform 0.16s ease, background-color 0.2s ease;
+      cursor: pointer;
+    }
+    .bday-card:hover {
+      border-color: var(--primary);
+      background-color: var(--bg-input);
+      transform: translateY(-1px);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- =====================================================================
+       상단 고정 헤더: 로고 + 파스텔 시안 3종 스위처 + 간결한 3탭 내비게이션
+       ===================================================================== -->
+  <header class="t-header sticky top-0 z-40">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5">
+      <!-- 상단 1줄: 브랜드 & 파스텔 3종 스위처 -->
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <!-- 로고 -->
+        <button type="button" onclick="switchTab('home')" class="flex items-center gap-2.5 text-left group cursor-pointer">
+          <div class="w-9 h-9 rounded-2xl t-primary-bg flex items-center justify-center shadow-sm shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 20.5s-7-4.35-9-8.5C1.5 8.8 3.6 5.5 7 5.5c2 0 3.6 1.1 5 2.7 1.4-1.6 3-2.7 5-2.7 3.4 0 5.5 3.3 4 6.5-2 4.15-9 8.5-9 8.5z" />
+            </svg>
+          </div>
+          <div class="leading-tight">
+            <div class="text-sm sm:text-base font-extrabold t-text-main tracking-tight">영민 상민 저축 현황</div>
+            <div id="header-cutoff-sub" class="text-[11px] t-text-muted font-medium">2026.12 기준 · 매월 21일 자동 반영</div>
+          </div>
+        </button>
+
+        <!-- 상단 고정 파스텔 시안 3종 스위처 -->
+        <div class="flex items-center gap-1.5 flex-wrap" role="group" aria-label="파스텔 디자인 시안 선택">
+          <button type="button" id="theme-btn-sage" onclick="setTheme('sage', true)" class="theme-chip px-2.5 py-1 text-[11px] sm:text-xs font-semibold flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background: linear-gradient(135deg, #558870 50%, #d49378 50%);"></span>
+            <span>A 세이지</span>
+          </button>
+          <button type="button" id="theme-btn-peach" onclick="setTheme('peach', true)" class="theme-chip px-2.5 py-1 text-[11px] sm:text-xs font-semibold flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background: linear-gradient(135deg, #d9826c 50%, #7ea392 50%);"></span>
+            <span>B 피치</span>
+          </button>
+          <button type="button" id="theme-btn-sky" onclick="setTheme('sky', true)" class="theme-chip px-2.5 py-1 text-[11px] sm:text-xs font-semibold flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background: linear-gradient(135deg, #5e84d4 50%, #9c82cf 50%);"></span>
+            <span>C 스카이</span>
+          </button>
+          <button type="button" onclick="openThemeModal()" class="t-btn-outline px-2.5 py-1 text-[11px] sm:text-xs font-semibold">
+            비교
+          </button>
+        </div>
+      </div>
+
+      <!-- 상단 2줄: 간결한 3탭 내비게이션 -->
+      <nav class="mt-2 pt-2 border-t t-border flex items-center gap-1 sm:gap-2 overflow-x-auto thin-scroll" aria-label="주요 메뉴">
+        <button type="button" id="nav-home" onclick="switchTab('home')" class="t-nav-pill px-3.5 py-1.5 text-xs sm:text-sm font-bold whitespace-nowrap">홈 대시보드</button>
+        <button type="button" id="nav-savings" onclick="switchTab('savings')" class="t-nav-pill px-3.5 py-1.5 text-xs sm:text-sm font-bold whitespace-nowrap">저축 관리</button>
+        <button type="button" id="nav-settings" onclick="switchTab('settings')" class="t-nav-pill px-3.5 py-1.5 text-xs sm:text-sm font-bold whitespace-nowrap">목표 설정</button>
+        <div class="ml-auto hidden sm:flex items-center gap-1.5 text-[11px] font-semibold t-text-muted whitespace-nowrap pl-2">
+          <span class="inline-block w-2 h-2 rounded-full" style="background-color: var(--primary);"></span>
+          <span id="nav-next-update-pill">다음 자동 반영: -</span>
+        </div>
+      </nav>
+    </div>
+  </header>
+
+  <!-- =====================================================================
+       메인 콘텐츠 영역
+       ===================================================================== -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-5 sm:py-6 space-y-5">
+
+    <!-- -----------------------------------------------------------------
+         [탭 1] 홈 대시보드
+         ----------------------------------------------------------------- -->
+    <section id="tab-home" class="tab-panel space-y-5">
+
+      <!-- KPI 카드 3종 -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <!-- 카드 1: 현재 확정 누적 자산 (매월 21일 자동 반영) -->
+        <div class="t-card p-5 sm:p-6 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <span class="text-xs sm:text-sm font-bold t-text-sub">현재 확정 누적 자산</span>
+              <span id="kpi-auto-badge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full t-badge-auto">매월 21일 자동</span>
+            </div>
+            <div id="kpi-current-asset" class="text-2xl sm:text-3xl font-extrabold t-text-main tracking-tight tabular-nums">5,120만 원</div>
+            <p id="kpi-current-sub" class="text-xs t-text-muted mt-1.5 leading-relaxed">2026년 12월 말 기준 확정</p>
+          </div>
+          <div class="mt-4 pt-3 border-t t-border flex items-center justify-between gap-2 text-xs">
+            <span id="kpi-next-auto-text" class="font-semibold t-text-sub">다음 자동 반영: 2027.01.21</span>
+            <button type="button" onclick="switchTab('savings')" class="font-bold t-primary-text hover:underline cursor-pointer">지난 달 수정 →</button>
+          </div>
+        </div>
+
+        <!-- 카드 2: 월 기본 저축 계획 -->
+        <div class="t-card p-5 sm:p-6 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <span class="text-xs sm:text-sm font-bold t-text-sub">월 기본 저축 계획</span>
+              <span id="kpi-monthly-ref-ym" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full t-subtle t-text-muted">2027.01 적용</span>
+            </div>
+            <div id="kpi-monthly-total" class="text-2xl sm:text-3xl font-extrabold t-text-main tracking-tight tabular-nums">월 330만 원</div>
+            <!-- 영민 / 상민 비중 바 -->
+            <div class="mt-3">
+              <div class="w-full h-2.5 rounded-full t-subtle overflow-hidden flex">
+                <div id="kpi-ratio-ym" class="h-full transition-all duration-300" style="width: 60.6%; background-color: var(--primary);"></div>
+                <div id="kpi-ratio-sm" class="h-full transition-all duration-300" style="width: 39.4%; background-color: var(--accent);"></div>
+              </div>
+              <div class="flex items-center justify-between text-[11px] sm:text-xs font-semibold mt-1.5 tabular-nums">
+                <span id="kpi-ym-text" class="t-text-sub">영민 200만 (60.6%)</span>
+                <span id="kpi-sm-text" class="t-text-sub">상민 130만 (39.4%)</span>
+              </div>
+            </div>
+          </div>
+          <div class="mt-4 pt-3 border-t t-border flex items-center justify-between text-xs">
+            <span id="kpi-annual-pace" class="t-text-muted font-medium tabular-nums">연 3,960만 원 저축 속도</span>
+            <button type="button" onclick="switchTab('savings')" class="font-bold t-primary-text hover:underline cursor-pointer">금액 수정 →</button>
+          </div>
+        </div>
+
+        <!-- 카드 3: 저축 목표 달성률 -->
+        <div class="t-card p-5 sm:p-6 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <span class="text-xs sm:text-sm font-bold t-text-sub">저축 목표 달성률</span>
+              <span id="kpi-d-badge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full t-primary-soft">계산 중</span>
+            </div>
+            <div class="flex items-baseline gap-2 flex-wrap">
+              <span id="kpi-progress-pct" class="text-2xl sm:text-3xl font-extrabold t-text-main tracking-tight tabular-nums">25.6%</span>
+              <span id="kpi-target-goal-text" class="text-xs font-semibold t-text-muted tabular-nums">/ 목표 2억 원</span>
+            </div>
+            <div class="w-full h-2.5 rounded-full t-subtle overflow-hidden mt-3">
+              <div id="kpi-progress-bar" class="h-full rounded-full transition-all duration-300" style="width: 25.6%; background-color: var(--primary);"></div>
+            </div>
+          </div>
+          <div class="mt-4 pt-3 border-t t-border flex items-center justify-between text-xs">
+            <span id="kpi-remaining-text" class="font-semibold t-text-sub tabular-nums">남은 금액 1억 4,880만 원</span>
+            <button type="button" onclick="switchTab('settings')" class="font-bold t-primary-text hover:underline cursor-pointer">목표 변경 →</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 영민 · 상민 캘린더 (그래프 대체) -->
+      <div id="calendar-section" class="t-card p-4 sm:p-6">
+        <!-- 캘린더 상단 헤더 -->
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-4">
+          <div>
+            <h2 class="text-base sm:text-lg font-extrabold t-text-main flex items-center gap-2">
+              <span>영민 · 상민 캘린더</span>
+              <span class="text-[11px] font-bold px-2 py-0.5 rounded-full t-primary-soft">음력 생일 자동 표시</span>
+            </h2>
+            <p class="text-xs t-text-muted mt-0.5">날짜를 누르고 아래 입력창에서 일정이나 메모를 바로 적어보세요</p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <!-- 태그 필터 -->
+            <div class="inline-flex items-center gap-1 p-0.5 rounded-full t-subtle border t-border text-[11px] font-bold overflow-x-auto max-w-full">
+              <button type="button" id="cal-filter-all" onclick="setCalendarFilter('all')" class="px-2.5 py-1 rounded-full cursor-pointer transition-colors whitespace-nowrap">전체</button>
+              <button type="button" id="cal-filter-together" onclick="setCalendarFilter('together')" class="px-2.5 py-1 rounded-full cursor-pointer transition-colors whitespace-nowrap">함께</button>
+              <button type="button" id="cal-filter-youngmin" onclick="setCalendarFilter('youngmin')" class="px-2.5 py-1 rounded-full cursor-pointer transition-colors whitespace-nowrap">영민</button>
+              <button type="button" id="cal-filter-sangmin" onclick="setCalendarFilter('sangmin')" class="px-2.5 py-1 rounded-full cursor-pointer transition-colors whitespace-nowrap">상민</button>
+              <button type="button" id="cal-filter-bday" onclick="setCalendarFilter('bday')" class="px-2.5 py-1 rounded-full cursor-pointer transition-colors whitespace-nowrap">생일</button>
+            </div>
+
+            <!-- 월 이동 컨트롤 -->
+            <div class="inline-flex items-center gap-1">
+              <button type="button" onclick="shiftCalendarMonth(-1)" aria-label="이전 달" class="t-btn-outline w-8 h-8 flex items-center justify-center text-sm font-bold">‹</button>
+              <div id="cal-month-title" class="min-w-[104px] text-center text-sm sm:text-base font-extrabold t-text-main tabular-nums">2026년 12월</div>
+              <button type="button" onclick="shiftCalendarMonth(1)" aria-label="다음 달" class="t-btn-outline w-8 h-8 flex items-center justify-center text-sm font-bold">›</button>
+              <button type="button" onclick="goCalendarToday()" class="t-btn-outline px-2.5 h-8 text-xs font-bold ml-1">오늘</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 요일 헤더 -->
+        <div class="grid grid-cols-7 gap-1 sm:gap-1.5 mb-1.5 text-center text-[11px] sm:text-xs font-bold">
+          <div class="py-1 text-rose-500">일</div>
+          <div class="py-1 t-text-sub">월</div>
+          <div class="py-1 t-text-sub">화</div>
+          <div class="py-1 t-text-sub">수</div>
+          <div class="py-1 t-text-sub">목</div>
+          <div class="py-1 t-text-sub">금</div>
+          <div class="py-1 t-primary-text">토</div>
+        </div>
+
+        <!-- 달력 그리드 -->
+        <div id="calendar-grid" class="grid grid-cols-7 gap-1 sm:gap-1.5"></div>
+
+        <!-- 선택된 날짜 상세 메모 & 즉시 글쓰기 영역 -->
+        <div class="mt-4 pt-4 border-t t-border">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+            <div class="flex flex-wrap items-center gap-2">
+              <span id="cal-selected-solar" class="text-sm sm:text-base font-extrabold t-text-main tabular-nums">2026년 12월 28일 (월)</span>
+              <span id="cal-selected-lunar" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full t-subtle t-text-muted">음력 11월 20일</span>
+              <span id="cal-selected-today-pill" class="hidden text-[10px] font-bold px-2 py-0.5 rounded-full t-primary-bg">오늘</span>
+            </div>
+            <span id="cal-selected-count" class="text-[11px] font-semibold t-text-muted">일정 0건</span>
+          </div>
+
+          <!-- 해당 날짜 생일 & 메모 목록 -->
+          <div id="cal-day-entries" class="space-y-1.5 mb-3"></div>
+
+          <!-- 한 줄 빠른 메모 입력 폼 -->
+          <form onsubmit="handleAddCalendarNote(event)" class="p-3 rounded-2xl t-subtle border t-border space-y-2.5">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="text-[11px] font-bold t-text-muted mr-1">분류</span>
+              <button type="button" data-note-tag="together" onclick="selectNoteTag('together')" class="note-tag-btn px-2.5 py-1 rounded-full text-[11px] font-bold cursor-pointer transition-all">함께</button>
+              <button type="button" data-note-tag="youngmin" onclick="selectNoteTag('youngmin')" class="note-tag-btn px-2.5 py-1 rounded-full text-[11px] font-bold cursor-pointer transition-all">영민</button>
+              <button type="button" data-note-tag="sangmin" onclick="selectNoteTag('sangmin')" class="note-tag-btn px-2.5 py-1 rounded-full text-[11px] font-bold cursor-pointer transition-all">상민</button>
+              <button type="button" data-note-tag="anniv" onclick="selectNoteTag('anniv')" class="note-tag-btn px-2.5 py-1 rounded-full text-[11px] font-bold cursor-pointer transition-all">기념일</button>
+            </div>
+            <div class="flex flex-col sm:flex-row gap-2">
+              <input id="cal-note-time" type="text" maxlength="10" placeholder="시간 (선택)" class="t-input px-3 py-2 text-xs sm:text-sm sm:w-28 tabular-nums" />
+              <input id="cal-note-text" type="text" maxlength="60" required placeholder="예: 저녁 외식 예약, 병원 방문, 기념일 메모..." class="t-input px-3 py-2 text-xs sm:text-sm flex-1" />
+              <button type="submit" id="cal-note-submit-btn" class="t-btn-primary px-4 py-2 text-xs sm:text-sm font-bold whitespace-nowrap">일정 추가</button>
+              <button type="button" id="cal-note-cancel-edit" onclick="cancelEditCalendarNote()" class="hidden t-btn-outline px-3 py-2 text-xs font-bold whitespace-nowrap">취소</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- 가족 생일 · 나이 (음력 연도별 자동 업데이트) -->
+      <div class="t-card p-5 sm:p-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+          <div>
+            <h2 class="text-base sm:text-lg font-extrabold t-text-main flex flex-wrap items-center gap-2">
+              <span>가족 생일 · 나이</span>
+              <span id="bday-engine-pill" class="text-[11px] font-bold px-2 py-0.5 rounded-full t-badge-auto">음력 자동 계산</span>
+            </h2>
+            <p class="text-xs t-text-muted mt-0.5">연도를 바꾸거나 해가 지나면 음력 생일의 양력 날짜와 나이가 자동으로 업데이트됩니다</p>
+          </div>
+          <!-- 기준 연도 선택 -->
+          <div class="inline-flex items-center gap-1 self-start sm:self-auto">
+            <button type="button" onclick="shiftBirthdayYear(-1)" aria-label="이전 연도" class="t-btn-outline w-8 h-8 flex items-center justify-center text-sm font-bold">‹</button>
+            <span id="bday-year-label" class="min-w-[74px] text-center text-sm font-extrabold t-text-main tabular-nums">2026년</span>
+            <button type="button" onclick="shiftBirthdayYear(1)" aria-label="다음 연도" class="t-btn-outline w-8 h-8 flex items-center justify-center text-sm font-bold">›</button>
+            <button type="button" onclick="resetBirthdayYear()" class="t-btn-outline px-2.5 h-8 text-xs font-bold ml-1">올해</button>
+          </div>
+        </div>
+
+        <!-- 다가오는 생일 하이라이트 배너 -->
+        <div id="bday-next-banner" class="mb-4 px-4 py-3 rounded-2xl t-badge-bday flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm"></div>
+
+        <!-- 6명 가족 생일 카드 그리드 (클릭 시 캘린더 해당 날짜로 이동) -->
+        <div id="family-birthday-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+        <p class="text-[11px] t-text-muted mt-3">
+          * 카드를 클릭하면 위 캘린더가 해당 생일이 있는 달로 이동합니다. 한국천문연구원(KARI) 기준 음력 데이터를 사용해 연도별로 양력 날짜를 변환합니다.
+        </p>
+      </div>
+
+      <!-- 2열 섹션: 빠른 저축 수정 + 목표 시점 자산 구성 도넛 차트 -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <!-- 좌측: 빠른 저축 체크 & 수정 -->
+        <div class="t-card p-5 sm:p-6 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <div>
+                <h2 class="text-base font-extrabold t-text-main">빠른 저축 수정</h2>
+                <p class="text-xs t-text-muted mt-0.5">지난 달 실제 저축액이 달랐다면 바로 수정하세요</p>
+              </div>
+              <span id="quick-status-badge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full t-subtle t-text-sub whitespace-nowrap">예정</span>
+            </div>
+
+            <div class="space-y-3 mt-4">
+              <div>
+                <label for="quick-ym-select" class="block text-xs font-semibold t-text-sub mb-1">수정할 월 선택</label>
+                <select id="quick-ym-select" onchange="loadQuickEditMonth(this.value)" class="t-input w-full px-3 py-2 text-sm font-semibold tabular-nums"></select>
+              </div>
+
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label for="quick-ym-input" class="block text-xs font-semibold t-text-sub mb-1">영민 저축 (만 원)</label>
+                  <input id="quick-ym-input" type="number" min="0" step="10" class="t-input w-full px-3 py-2 text-sm font-bold tabular-nums" />
+                </div>
+                <div>
+                  <label for="quick-sm-input" class="block text-xs font-semibold t-text-sub mb-1">상민 저축 (만 원)</label>
+                  <input id="quick-sm-input" type="number" min="0" step="10" class="t-input w-full px-3 py-2 text-sm font-bold tabular-nums" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-5 pt-4 border-t t-border flex flex-wrap items-center gap-2">
+            <button type="button" onclick="saveQuickEdit()" class="t-btn-primary px-4 py-2.5 text-xs sm:text-sm font-bold flex-1 min-w-[140px]">
+              금액 저장 & 즉시 반영
+            </button>
+            <button type="button" onclick="openExtraModal()" class="t-btn-outline px-3.5 py-2.5 text-xs sm:text-sm font-bold whitespace-nowrap">
+              + 비정기 추가
+            </button>
+          </div>
+          <p id="quick-helper-text" class="text-[11px] t-text-muted mt-2.5 leading-relaxed">
+            * 매월 21일이 지나면 해당 월이 자동으로 확정 누적 자산에 포함됩니다.
+          </p>
+        </div>
+
+        <!-- 우측: 목표 시점 자산 구성 비율 (도넛 차트) -->
+        <div class="t-card p-5 sm:p-6 flex flex-col">
+          <div class="mb-3">
+            <h2 class="text-base font-extrabold t-text-main">목표 시점 자산 구성 비율</h2>
+            <p id="donut-subtitle" class="text-xs t-text-muted mt-0.5">달성 예상 시점 기준</p>
+          </div>
+          <div class="flex-1 flex flex-col sm:flex-row items-center justify-center gap-5 my-auto">
+            <div class="relative w-[190px] h-[190px] shrink-0">
+              <svg id="donut-chart-svg" class="w-full h-full block"></svg>
+              <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-center px-3">
+                <span class="text-[11px] font-semibold t-text-muted">총 예상액</span>
+                <span id="donut-center-total" class="text-sm sm:text-base font-extrabold t-text-main tabular-nums mt-0.5">-</span>
+              </div>
+            </div>
+            <div id="donut-legend" class="w-full sm:w-auto flex-1 space-y-2.5 text-xs sm:text-sm"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 연도별 저축 요약표 -->
+      <div class="t-card p-5 sm:p-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+          <div>
+            <h2 class="text-base font-extrabold t-text-main">연도별 저축 요약표</h2>
+            <p class="text-xs t-text-muted mt-0.5">매년 12월 말 기준 (비정기 입출금 및 설정된 수익률 반영)</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+            <select id="table-end-year-select" onchange="setTableEndYear(this.value)" aria-label="요약표 종료 연도" class="t-input px-2.5 py-1 text-[11px] font-semibold rounded-full">
+              <option value="2032">~2032년</option>
+              <option value="2040">~2040년</option>
+              <option value="2050">~2050년</option>
+              <option value="2060">~2060년</option>
+            </select>
+            <span id="summary-rate-pill" class="text-[11px] font-bold px-2.5 py-1 rounded-full t-subtle t-text-sub">연 수익률 0.0%</span>
+          </div>
+        </div>
+        <div class="overflow-x-auto overflow-y-auto max-h-[460px] thin-scroll">
+          <table class="w-full text-xs sm:text-sm min-w-[560px]">
+            <thead class="sticky top-0 z-10" style="background-color: var(--bg-card);">
+              <tr class="border-b t-border text-left t-text-muted">
+                <th class="py-2.5 px-2 font-bold">연도</th>
+                <th class="py-2.5 px-2 font-bold text-right">연간 기본저축</th>
+                <th class="py-2.5 px-2 font-bold text-right">비정기/이자</th>
+                <th class="py-2.5 px-2 font-bold text-right">누적 총 자산</th>
+                <th class="py-2.5 px-2 font-bold text-right">목표 대비</th>
+                <th class="py-2.5 px-2 font-bold text-right">비고</th>
+              </tr>
+            </thead>
+            <tbody id="home-yearly-tbody" class="divide-y t-border tabular-nums"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- -----------------------------------------------------------------
+         [탭 2] 저축 관리 (2027~2060년)
+         ----------------------------------------------------------------- -->
+    <section id="tab-savings" class="tab-panel hidden space-y-5">
+
+      <!-- 매월 21일 자동 반영 안내 배너 -->
+      <div class="t-card p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex items-start gap-3">
+          <div class="w-9 h-9 rounded-2xl t-badge-auto flex items-center justify-center shrink-0 mt-0.5">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+            </svg>
+          </div>
+          <div>
+            <div class="text-sm font-extrabold t-text-main flex flex-wrap items-center gap-2">
+              <span id="savings-auto-title">매월 21일 자동 반영 활성화됨</span>
+              <span id="savings-cutoff-pill" class="text-[11px] font-bold px-2 py-0.5 rounded-full t-badge-auto">기준: 2026.12</span>
+            </div>
+            <p id="savings-auto-desc" class="text-xs t-text-muted mt-1 leading-relaxed">
+              매월 21일이 지나면 별도로 확정을 누르지 않아도 해당 월이 확정 누적 자산에 자동 합산됩니다. 실제 저축액이 다를 경우 아래 표에서 지난 달 금액을 직접 수정하면 즉시 반영됩니다.
+            </p>
+          </div>
+        </div>
+        <button type="button" onclick="switchTab('settings')" class="t-btn-outline px-3 py-1.5 text-xs font-bold shrink-0 self-start sm:self-center">
+          기준일 설정
+        </button>
+      </div>
+
+      <!-- 구간별 기본 저축액 규칙 -->
+      <div class="t-card p-5 sm:p-6">
+        <div class="mb-4">
+          <h2 class="text-base font-extrabold t-text-main">구간별 기본 저축액 설정</h2>
+          <p class="text-xs t-text-muted mt-0.5">특정 연월부터 영민·상민의 기본 저축액을 변경할 수 있습니다 (과거 기록 유지)</p>
+        </div>
+
+        <form onsubmit="handleAddRule(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 mb-4 p-3.5 rounded-2xl t-subtle border t-border">
+          <div>
+            <label for="rule-ym" class="block text-[11px] font-bold t-text-sub mb-1">시작 연월</label>
+            <input id="rule-ym" type="month" min="2027-01" max="2060-12" value="2027-07" required class="t-input w-full px-2.5 py-2 text-xs sm:text-sm font-semibold" />
+          </div>
+          <div>
+            <label for="rule-ym-amt" class="block text-[11px] font-bold t-text-sub mb-1">영민 월액 (만 원)</label>
+            <input id="rule-ym-amt" type="number" min="0" step="10" value="220" required class="t-input w-full px-2.5 py-2 text-xs sm:text-sm font-semibold tabular-nums" />
+          </div>
+          <div>
+            <label for="rule-sm-amt" class="block text-[11px] font-bold t-text-sub mb-1">상민 월액 (만 원)</label>
+            <input id="rule-sm-amt" type="number" min="0" step="10" value="150" required class="t-input w-full px-2.5 py-2 text-xs sm:text-sm font-semibold tabular-nums" />
+          </div>
+          <div>
+            <label for="rule-note" class="block text-[11px] font-bold t-text-sub mb-1">메모 (선택)</label>
+            <input id="rule-note" type="text" placeholder="예: 연봉 인상 반영" class="t-input w-full px-2.5 py-2 text-xs sm:text-sm" />
+          </div>
+          <div class="flex items-end">
+            <button type="submit" class="t-btn-primary w-full px-3 py-2 text-xs sm:text-sm font-bold">구간 규칙 추가</button>
+          </div>
+        </form>
+
+        <div id="savings-rules-list" class="space-y-2"></div>
+      </div>
+
+      <!-- 월별 상세 저축 내역 & 자유 수정 (2027~2060년) -->
+      <div class="t-card p-5 sm:p-6">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-4">
+          <div>
+            <h2 class="text-base font-extrabold t-text-main">월별 저축 내역 및 자유 수정 (2027~2060년)</h2>
+            <p class="text-xs t-text-muted mt-0.5">지난 달·이번 달·향후 달의 금액을 직접 바꾸고 Enter 또는 저장 버튼을 누르세요</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="inline-flex items-center gap-1">
+              <button type="button" onclick="stepSavingsYear(-1)" title="이전 연도" aria-label="이전 연도" class="t-btn-outline px-2.5 py-1.5 text-xs font-bold">‹</button>
+              <select id="savings-year-filter" onchange="renderSavingsTable()" aria-label="조회 연도 선택" class="t-input px-3 py-1.5 text-xs sm:text-sm font-semibold tabular-nums">
+                <option value="2027">2027년</option>
+              </select>
+              <button type="button" onclick="stepSavingsYear(1)" title="다음 연도" aria-label="다음 연도" class="t-btn-outline px-2.5 py-1.5 text-xs font-bold">›</button>
+            </div>
+            <button type="button" onclick="bulkConfirmYear(true)" class="t-btn-outline px-3 py-1.5 text-xs font-semibold">연도 전체 확정</button>
+            <button type="button" onclick="bulkConfirmYear(false)" class="t-btn-outline px-3 py-1.5 text-xs font-semibold">수동 확정 해제</button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto thin-scroll">
+          <table class="w-full text-xs sm:text-sm min-w-[700px]">
+            <thead>
+              <tr class="border-b t-border text-left t-text-muted">
+                <th class="py-2.5 px-2 font-bold">연월</th>
+                <th class="py-2.5 px-2 font-bold">영민 (만 원)</th>
+                <th class="py-2.5 px-2 font-bold">상민 (만 원)</th>
+                <th class="py-2.5 px-2 font-bold text-right">비정기</th>
+                <th class="py-2.5 px-2 font-bold text-right">월 합계</th>
+                <th class="py-2.5 px-2 font-bold text-right">누적 자산</th>
+                <th class="py-2.5 px-2 font-bold text-center">상태</th>
+                <th class="py-2.5 px-2 font-bold text-right">관리</th>
+              </tr>
+            </thead>
+            <tbody id="savings-month-tbody" class="divide-y t-border tabular-nums"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 비정기 입출금 내역 -->
+      <div class="t-card p-5 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div>
+            <h2 class="text-base font-extrabold t-text-main">비정기 입출금 내역</h2>
+            <p class="text-xs t-text-muted mt-0.5">성과급·보너스·연말정산(+)이나 여행·경조사(-)를 별도로 기록합니다</p>
+          </div>
+          <button type="button" onclick="openExtraModal()" class="t-btn-primary px-3.5 py-2 text-xs font-bold">+ 항목 추가</button>
+        </div>
+        <div id="extras-list" class="space-y-2"></div>
+      </div>
+    </section>
+
+    <!-- -----------------------------------------------------------------
+         [탭 3] 목표 설정
+         ----------------------------------------------------------------- -->
+    <section id="tab-settings" class="tab-panel hidden space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+
+        <!-- 순수 저축 목표 설정 -->
+        <div class="t-card p-5 sm:p-6 space-y-4">
+          <div>
+            <h2 class="text-base font-extrabold t-text-main">저축 목표 설정</h2>
+            <p class="text-xs t-text-muted mt-0.5">영민과 상민이 함께 모으고 싶은 목표 금액을 자유롭게 정하세요</p>
+          </div>
+
+          <div class="space-y-3">
+            <div>
+              <label for="set-target-goal" class="block text-xs font-bold t-text-sub mb-1">목표 저축 금액 (만 원)</label>
+              <input id="set-target-goal" type="number" min="100" step="100" class="t-input w-full px-3 py-2 text-sm font-bold tabular-nums" />
+              <div id="set-target-goal-krw" class="text-[11px] t-text-muted mt-1">2억 원</div>
+            </div>
+
+            <!-- 빠른 목표 금액 프리셋 -->
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" onclick="setGoalPreset(5000)" class="t-btn-outline px-3 py-1 text-xs font-semibold">5천만</button>
+              <button type="button" onclick="setGoalPreset(10000)" class="t-btn-outline px-3 py-1 text-xs font-semibold">1억</button>
+              <button type="button" onclick="setGoalPreset(20000)" class="t-btn-outline px-3 py-1 text-xs font-semibold">2억</button>
+              <button type="button" onclick="setGoalPreset(30000)" class="t-btn-outline px-3 py-1 text-xs font-semibold">3억</button>
+              <button type="button" onclick="setGoalPreset(50000)" class="t-btn-outline px-3 py-1 text-xs font-semibold">5억</button>
+            </div>
+
+            <div>
+              <label for="set-goal-memo" class="block text-xs font-bold t-text-sub mb-1">목표 메모 (선택)</label>
+              <input id="set-goal-memo" type="text" maxlength="40" placeholder="예: 우리 공동 목표 자금" class="t-input w-full px-3 py-2 text-sm" />
+            </div>
+          </div>
+
+          <div class="p-4 rounded-2xl t-primary-soft flex items-center justify-between gap-2">
+            <span class="text-xs sm:text-sm font-bold">설정된 목표 금액</span>
+            <span id="set-calc-goal" class="text-lg sm:text-xl font-extrabold tabular-nums">2억 원</span>
+          </div>
+        </div>
+
+        <!-- 기초 자산 / 수익률 / 매월 자동 반영 설정 -->
+        <div class="t-card p-5 sm:p-6 space-y-4">
+          <div>
+            <h2 class="text-base font-extrabold t-text-main">기초 자산 · 수익률 · 자동 반영</h2>
+            <p class="text-xs t-text-muted mt-0.5">출발 자산과 연 예상 수익률, 매월 자동 반영 기준일을 관리합니다</p>
+          </div>
+
+          <div class="space-y-3">
+            <div>
+              <label for="set-initial-balance" class="block text-xs font-bold t-text-sub mb-1">2026년 12월 말 초기 자산 (만 원)</label>
+              <input id="set-initial-balance" type="number" min="0" step="10" class="t-input w-full px-3 py-2 text-sm font-bold tabular-nums" />
+              <div id="set-initial-krw" class="text-[11px] t-text-muted mt-1">5,120만 원</div>
+            </div>
+
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label for="set-annual-rate" class="text-xs font-bold t-text-sub">연 예상 수익률 (%)</label>
+                <span id="set-annual-rate-label" class="text-xs font-extrabold t-primary-text tabular-nums">0.0%</span>
+              </div>
+              <input id="set-annual-rate" type="range" min="0" max="12" step="0.1" oninput="document.getElementById('set-annual-rate-label').textContent = Number(this.value).toFixed(1) + '%'" class="w-full cursor-pointer" style="accent-color: var(--primary);" />
+              <div class="flex justify-between text-[11px] t-text-muted">
+                <span>0% (원금만)</span>
+                <span>4% (예적금/채권)</span>
+                <span>8%+ (투자)</span>
+              </div>
+            </div>
+
+            <!-- 매월 자동 반영 기준일 설정 -->
+            <div class="p-3.5 rounded-2xl t-subtle border t-border space-y-2.5">
+              <label class="flex items-center justify-between gap-2 cursor-pointer">
+                <div>
+                  <div class="text-xs font-extrabold t-text-main">확정 누적 자산 매월 자동 반영</div>
+                  <div class="text-[11px] t-text-muted">기준일이 지나면 자동으로 누적 자산에 합산됩니다</div>
+                </div>
+                <input id="set-auto-enabled" type="checkbox" class="w-4 h-4 cursor-pointer" style="accent-color: var(--primary);" />
+              </label>
+              <div class="flex items-center gap-2">
+                <label for="set-auto-day" class="text-xs font-semibold t-text-sub whitespace-nowrap">매월 반영 기준일</label>
+                <select id="set-auto-day" class="t-input px-2.5 py-1.5 text-xs font-bold tabular-nums"></select>
+              </div>
+              <p id="set-auto-preview" class="text-[11px] font-semibold t-primary-text leading-relaxed">-</p>
+            </div>
+          </div>
+
+          <button type="button" onclick="saveAllSettings()" class="t-btn-primary w-full py-2.5 text-sm font-bold">
+            설정 저장 & 대시보드 재계산
+          </button>
+        </div>
+      </div>
+
+      <!-- 데이터 백업 / 복원 / 초기화 -->
+      <div class="t-card p-5 sm:p-6">
+        <h2 class="text-base font-extrabold t-text-main mb-1">데이터 백업 · 복원</h2>
+        <p class="text-xs t-text-muted mb-4">저축 기록과 캘린더 메모는 브라우저에 자동 저장되며, 파일이나 텍스트로 쉽게 공유할 수 있습니다</p>
+        <div class="flex flex-wrap gap-2.5">
+          <button type="button" onclick="exportBackupJson()" class="t-btn-outline px-4 py-2 text-xs sm:text-sm font-bold">JSON 파일 백업</button>
+          <button type="button" onclick="copyBackupJson()" class="t-btn-outline px-4 py-2 text-xs sm:text-sm font-bold">백업 텍스트 복사</button>
+          <label class="t-btn-outline px-4 py-2 text-xs sm:text-sm font-bold inline-flex items-center cursor-pointer">
+            JSON 파일 불러오기
+            <input type="file" accept=".json,application/json" onchange="importBackupJson(event)" class="hidden" />
+          </label>
+          <button type="button" onclick="requestResetApp()" class="t-btn-danger px-4 py-2 text-xs sm:text-sm font-bold ml-auto">기본값으로 초기화</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 푸터 -->
+  <footer class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 text-center text-[11px] t-text-muted">
+    영민 상민 저축 현황 · 2026~2060년 장기 계획 지원 · 매월 21일 자동 반영 (KST 기준)
+  </footer>
+
+  <!-- =====================================================================
+       모달 1: 파스텔톤 디자인 시안 3종 비교
+       ===================================================================== -->
+  <div id="theme-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/35 backdrop-blur-sm">
+    <div class="t-card max-w-3xl w-full p-5 sm:p-6 max-h-[90vh] overflow-y-auto thin-scroll">
+      <div class="flex items-center justify-between gap-2 mb-4">
+        <div>
+          <h3 class="text-lg font-extrabold t-text-main">파스텔톤 디자인 시안 3종 비교</h3>
+          <p class="text-xs t-text-muted mt-0.5">카드를 클릭하면 전체 대시보드 색감과 둥근 모서리 스타일이 즉시 바뀝니다</p>
+        </div>
+        <button type="button" onclick="closeThemeModal()" class="t-btn-outline px-3 py-1.5 text-xs font-bold">닫기</button>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+        <!-- A. 세이지 가든 -->
+        <button type="button" onclick="setTheme('sage', true); closeThemeModal();" class="text-left p-4 rounded-[22px] border-2 transition-all hover:scale-[1.01] cursor-pointer" style="background:#f3f7f4; border-color:#558870; color:#23332b;">
+          <div class="flex items-center gap-2 mb-2.5">
+            <span class="w-4 h-4 rounded-full" style="background:#558870;"></span>
+            <span class="w-4 h-4 rounded-full" style="background:#d49378;"></span>
+            <span class="w-4 h-4 rounded-full" style="background:#e2efe8;"></span>
+          </div>
+          <div class="font-extrabold text-sm">A. 세이지 가든</div>
+          <p class="text-xs mt-1 leading-relaxed" style="color:#476054;">차분한 세이지 그린과 소프트 피치 조합. 눈이 편안하고 포근한 보태니컬 무드 (곡률 22px)</p>
+        </button>
+
+        <!-- B. 피치 크림 -->
+        <button type="button" onclick="setTheme('peach', true); closeThemeModal();" class="text-left p-4 rounded-[26px] border-2 transition-all hover:scale-[1.01] cursor-pointer" style="background:#fcf6f1; border-color:#d9826c; color:#3d2c26;">
+          <div class="flex items-center gap-2 mb-2.5">
+            <span class="w-4 h-4 rounded-full" style="background:#d9826c;"></span>
+            <span class="w-4 h-4 rounded-full" style="background:#7ea392;"></span>
+            <span class="w-4 h-4 rounded-full" style="background:#fceae4;"></span>
+          </div>
+          <div class="font-extrabold text-sm">B. 피치 크림</div>
+          <p class="text-xs mt-1 leading-relaxed" style="color:#664c42;">따뜻한 아이보리 크림과 살구 코랄, 유칼립투스 그린의 다이어리 감성 (곡률 26px)</p>
+        </button>
+
+        <!-- C. 스카이 라벤더 -->
+        <button type="button" onclick="setTheme('sky', true); closeThemeModal();" class="text-left p-4 rounded-[20px] border-2 transition-all hover:scale-[1.01] cursor-pointer" style="background:#f2f5fc; border-color:#5e84d4; color:#222c45;">
+          <div class="flex items-center gap-2 mb-2.5">
+            <span class="w-4 h-4 rounded-full" style="background:#5e84d4;"></span>
+            <span class="w-4 h-4 rounded-full" style="background:#9c82cf;"></span>
+            <span class="w-4 h-4 rounded-full" style="background:#e4ecfc;"></span>
+          </div>
+          <div class="font-extrabold text-sm">C. 스카이 라벤더</div>
+          <p class="text-xs mt-1 leading-relaxed" style="color:#475678;">페리윙클 블루와 소프트 라벤더 조합. 가독성이 뛰어난 모던 파스텔 (곡률 20px)</p>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       모달 2: 비정기 입출금 항목 추가
+       ===================================================================== -->
+  <div id="extra-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/35 backdrop-blur-sm">
+    <div class="t-card max-w-md w-full p-5 sm:p-6">
+      <div class="flex items-center justify-between gap-2 mb-4">
+        <h3 class="text-base font-extrabold t-text-main">비정기 입출금 추가</h3>
+        <button type="button" onclick="closeExtraModal()" class="t-btn-outline px-3 py-1 text-xs font-bold">닫기</button>
+      </div>
+      <form onsubmit="handleAddExtra(event)" class="space-y-3">
+        <div>
+          <label for="extra-ym" class="block text-xs font-bold t-text-sub mb-1">해당 연월</label>
+          <input id="extra-ym" type="month" min="2027-01" max="2060-12" required class="t-input w-full px-3 py-2 text-sm font-semibold" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="extra-type" class="block text-xs font-bold t-text-sub mb-1">구분</label>
+            <select id="extra-type" class="t-input w-full px-3 py-2 text-sm font-semibold">
+              <option value="plus">입금 (+)</option>
+              <option value="minus">지출 (-)</option>
+            </select>
+          </div>
+          <div>
+            <label for="extra-amount" class="block text-xs font-bold t-text-sub mb-1">금액 (만 원)</label>
+            <input id="extra-amount" type="number" min="1" step="10" required placeholder="예: 300" class="t-input w-full px-3 py-2 text-sm font-bold tabular-nums" />
+          </div>
+        </div>
+        <div>
+          <label for="extra-memo" class="block text-xs font-bold t-text-sub mb-1">메모</label>
+          <input id="extra-memo" type="text" required placeholder="예: 설날 상여금, 연말정산 환급" class="t-input w-full px-3 py-2 text-sm" />
+        </div>
+        <div class="pt-2 flex gap-2">
+          <button type="button" onclick="closeExtraModal()" class="t-btn-outline flex-1 py-2.5 text-sm font-bold">취소</button>
+          <button type="submit" class="t-btn-primary flex-1 py-2.5 text-sm font-bold">항목 저장</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       모달 3: 자체 확인 창 (confirm() 대체)
+       ===================================================================== -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/35 backdrop-blur-sm">
+    <div class="t-card max-w-sm w-full p-5 sm:p-6 space-y-4">
+      <h3 id="confirm-modal-title" class="text-base font-extrabold t-text-main">확인</h3>
+      <p id="confirm-modal-msg" class="text-xs sm:text-sm t-text-sub leading-relaxed"></p>
+      <div class="flex gap-2">
+        <button type="button" onclick="closeConfirmModal(false)" class="t-btn-outline flex-1 py-2 text-xs sm:text-sm font-bold">취소</button>
+        <button type="button" onclick="closeConfirmModal(true)" class="t-btn-danger flex-1 py-2 text-xs sm:text-sm font-bold">확인</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 토스트 컨테이너 -->
+  <div id="toast-container" aria-live="polite"></div>
+
+  <!-- =====================================================================
+       애플리케이션 핵심 스크립트
+       ===================================================================== -->
+  <script>
+    // ---------------------------------------------------------------------
+    // 1. 상수 및 기본 데이터
+    // ---------------------------------------------------------------------
+    const STORAGE_KEY = 'youngmin_sangmin_savings_v3';
+    const LEGACY_STORAGE_KEY = 'couple_home_dashboard_v2'; // 기존 저장 데이터 자동 마이그레이션용
+    const BASE_START_YM = '2026-12';
+    const MIN_PLAN_YEAR = 2027;
+    const MAX_PLAN_YEAR = 2060;
+    const MAX_HORIZON_MONTHS = (MAX_PLAN_YEAR - 2026) * 12; // 2027-01 ~ 2060-12 (408개월)
+
+    const THEMES = {
+      sage: { label: 'A. 세이지 가든' },
+      peach: { label: 'B. 피치 크림' },
+      sky: { label: 'C. 스카이 라벤더' }
+    };
+
+    const WEEKDAYS_KO = ['일', '월', '화', '수', '목', '금', '토'];
+
+    const NOTE_TAGS = {
+      together: { label: '함께', cls: 'tag-chip-together' },
+      youngmin: { label: '영민', cls: 'tag-chip-youngmin' },
+      sangmin:  { label: '상민', cls: 'tag-chip-sangmin' },
+      anniv:    { label: '기념일', cls: 'tag-chip-anniv' }
+    };
+
+    // 가족 생일 목록 (음력 생일은 연도별로 양력 날짜 자동 변환)
+    const FAMILY_BIRTHDAYS = [
+      { id: 'ym-dad', name: '영민 아빠', side: 'ym', calendar: 'lunar', month: 3,  day: 22, birthYear: 1966, badge: '父' },
+      { id: 'ym-mom', name: '영민 엄마', side: 'ym', calendar: 'lunar', month: 11, day: 23, birthYear: 1969, badge: '母' },
+      { id: 'ym',     name: '영민',      side: 'ym', calendar: 'solar', month: 5,  day: 8,  birthYear: 1993, badge: '영' },
+      { id: 'sm-dad', name: '상민 아빠', side: 'sm', calendar: 'lunar', month: 3,  day: 19, birthYear: 1963, badge: '父' },
+      { id: 'sm-mom', name: '상민 엄마', side: 'sm', calendar: 'lunar', month: 6,  day: 12, birthYear: 1966, badge: '母' },
+      { id: 'sm',     name: '상민',      side: 'sm', calendar: 'solar', month: 7,  day: 9,  birthYear: 1993, badge: '상' }
+    ];
+
+    // 오프라인/CDN 차단 대비 검증된 2026~2027년 KARI 음력→양력 핵심 매핑
+    const VERIFIED_LUNAR_MAP = {
+      '2026-3-19-0':  { year: 2026, month: 5,  day: 5 },
+      '2026-3-22-0':  { year: 2026, month: 5,  day: 8 },
+      '2026-6-12-0':  { year: 2026, month: 7,  day: 25 },
+      '2026-11-23-0': { year: 2026, month: 12, day: 31 },
+      '2027-3-19-0':  { year: 2027, month: 4,  day: 25 },
+      '2027-3-22-0':  { year: 2027, month: 4,  day: 28 },
+      '2027-6-12-0':  { year: 2027, month: 7,  day: 15 },
+      '2027-11-23-0': { year: 2027, month: 12, day: 20 }
+    };
+
+    // 초기 기본 상태
+    function createDefaultState() {
+      return {
+        theme: 'sage',
+        initialBalance: 5120,      // 2026-12 기준 5,120만 원
+        annualRate: 0.0,           // 연 예상 수익률 (%)
+        targetGoal: 20000,         // 저축 목표 금액 2억 원
+        goalMemo: '',              // 목표 메모 (선택)
+        autoConfirmEnabled: true,  // 매월 자동 반영 사용 여부
+        autoConfirmDay: 21,        // 매월 자동 반영 기준일 (기본 21일)
+        savingsRules: [
+          { id: 'rule-init', startYM: '2027-01', me: 200, wife: 130, note: '기본 저축 계획' }
+        ],
+        monthlyOverrides: {},      // { '2027-01': { me: 210, wife: 130 } }
+        confirmedMonths: {},       // 21일 도래 전 수동 확정한 월
+        extras: [],                // [{ id, ym, amount, memo }]
+        calendarNotes: {}          // { 'YYYY-MM-DD': [{ id, tag, time, text }] }
+      };
+    }
+
+    // 안전한 메모리 fallback 저장소
+    let memoryStore = null;
+    function safeGetItem(key) {
+      try {
+        return window.localStorage.getItem(key);
+      } catch (e) {
+        return memoryStore && key === STORAGE_KEY ? memoryStore : null;
+      }
+    }
+    function safeSetItem(key, val) {
+      try {
+        window.localStorage.setItem(key, val);
+      } catch (e) {
+        memoryStore = val;
+      }
+    }
+
+    function sanitizeState(parsed) {
+      const def = createDefaultState();
+      // 구버전(targetPrice - expectedLoan) 데이터 호환 처리
+      let targetGoal = def.targetGoal;
+      if (parsed.targetGoal !== undefined && !isNaN(Number(parsed.targetGoal))) {
+        targetGoal = Math.max(100, Number(parsed.targetGoal));
+      } else if (parsed.targetPrice !== undefined) {
+        const p = Math.max(0, Number(parsed.targetPrice) || 0);
+        const l = Math.max(0, Number(parsed.expectedLoan) || 0);
+        const f = parsed.includeFees ? Math.round(p * ((Number(parsed.feePercent) || 0) / 100)) : 0;
+        targetGoal = Math.max(100, p - l + f);
+      }
+
+      return {
+        theme: THEMES[parsed.theme] ? parsed.theme : def.theme,
+        initialBalance: Math.max(0, Number(parsed.initialBalance ?? def.initialBalance) || 0),
+        annualRate: Math.max(0, Math.min(12, Number(parsed.annualRate ?? def.annualRate) || 0)),
+        targetGoal,
+        goalMemo: typeof parsed.goalMemo === 'string' ? parsed.goalMemo : '',
+        autoConfirmEnabled: parsed.autoConfirmEnabled !== undefined ? Boolean(parsed.autoConfirmEnabled) : true,
+        autoConfirmDay: Math.min(28, Math.max(1, Number(parsed.autoConfirmDay) || 21)),
+        savingsRules: Array.isArray(parsed.savingsRules) && parsed.savingsRules.length > 0 ? parsed.savingsRules : def.savingsRules,
+        monthlyOverrides: parsed.monthlyOverrides && typeof parsed.monthlyOverrides === 'object' ? parsed.monthlyOverrides : {},
+        confirmedMonths: parsed.confirmedMonths && typeof parsed.confirmedMonths === 'object' ? parsed.confirmedMonths : {},
+        extras: Array.isArray(parsed.extras) ? parsed.extras : [],
+        calendarNotes: parsed.calendarNotes && typeof parsed.calendarNotes === 'object' ? parsed.calendarNotes : {}
+      };
+    }
+
+    function loadState() {
+      const def = createDefaultState();
+      try {
+        const raw = safeGetItem(STORAGE_KEY);
+        if (raw) {
+          return sanitizeState(JSON.parse(raw));
+        }
+        // 기존 대시보드 저장본이 있으면 부동산 항목만 제외한 채 저축 데이터 유지
+        const legacyRaw = safeGetItem(LEGACY_STORAGE_KEY);
+        if (legacyRaw) {
+          const migrated = sanitizeState(JSON.parse(legacyRaw));
+          safeSetItem(STORAGE_KEY, JSON.stringify(migrated));
+          return migrated;
+        }
+        return def;
+      } catch (err) {
+        return def;
+      }
+    }
+
+    function saveState() {
+      try {
+        safeSetItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (err) {
+        // 저장 불가 환경에서도 현재 세션 상태 유지
+      }
+    }
+
+    // ---------------------------------------------------------------------
+    // 2. 날짜 & 한국 시간(KST) 유틸리티
+    // ---------------------------------------------------------------------
+    function pad2(n) {
+      return String(n).padStart(2, '0');
+    }
+
+    function getKSTParts(dateObj = new Date()) {
+      try {
+        const fmt = new Intl.DateTimeFormat('en-CA', {
+          timeZone: 'Asia/Seoul',
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit'
+        });
+        const parts = fmt.formatToParts(dateObj);
+        const y = Number(parts.find(p => p.type === 'year').value);
+        const m = Number(parts.find(p => p.type === 'month').value);
+        const d = Number(parts.find(p => p.type === 'day').value);
+        if (y && m && d) return { year: y, month: m, day: d };
+      } catch (e) {
+        // fallback: local time
+      }
+      return {
+        year: dateObj.getFullYear(),
+        month: dateObj.getMonth() + 1,
+        day: dateObj.getDate()
+      };
+    }
+
+    function makeYMD(year, month, day) {
+      return `${year}-${pad2(month)}-${pad2(day)}`;
+    }
+
+    function parseYMD(ymd) {
+      const [y, m, d] = String(ymd).split('-').map(Number);
+      return { year: y, month: m, day: d };
+    }
+
+    function makeYM(year, month) {
+      return `${year}-${pad2(month)}`;
+    }
+
+    function parseYM(ym) {
+      const [y, m] = String(ym).split('-').map(Number);
+      return { year: y, month: m };
+    }
+
+    function addMonthsYM(ym, delta) {
+      const { year, month } = parseYM(ym);
+      const total = year * 12 + (month - 1) + delta;
+      return makeYM(Math.floor(total / 12), (total % 12) + 1);
+    }
+
+    function formatYM(ym) {
+      const { year, month } = parseYM(ym);
+      return `${year}년 ${month}월`;
+    }
+
+    function formatYMDot(ym) {
+      const { year, month } = parseYM(ym);
+      return `${year}.${pad2(month)}`;
+    }
+
+    function getWeekdayIndex(year, month, day) {
+      return new Date(Date.UTC(year, month - 1, day)).getUTCDay();
+    }
+
+    function diffDaysUTC(fromYMD, toYMD) {
+      const a = Date.UTC(fromYMD.year, fromYMD.month - 1, fromYMD.day);
+      const b = Date.UTC(toYMD.year, toYMD.month - 1, toYMD.day);
+      return Math.round((b - a) / 86400000);
+    }
+
+    // 앱 전역 변수
+    let state = loadState();
+    const todayKST = getKSTParts();
+    const todayYMDStr = makeYMD(todayKST.year, todayKST.month, todayKST.day);
+
+    let currentTab = 'home';
+    let tableEndYear = 2032;
+    let calYear = todayKST.year;
+    let calMonth = todayKST.month;
+    let selectedDateStr = todayYMDStr;
+    let calFilter = 'all';
+    let selectedNoteTag = 'together';
+    let editingNoteId = null;
+    let birthdayDisplayYear = todayKST.year;
+    let pendingConfirmCallback = null;
+    let appInitialized = false;
+
+    // ---------------------------------------------------------------------
+    // 3. 한국 음력 ↔ 양력 변환 엔진
+    //    1순위: KoreanLunarCalendar (KARI 공식 표준, 1000~2050년)
+    //    2순위: 검증된 2026~2027 핵심 KARI 매핑 (오프라인 방어)
+    //    3순위: 브라우저 내장 Intl 달력 폴백 (2051~2060년 등)
+    // ---------------------------------------------------------------------
+    const lunarToSolarCache = new Map();
+    const solarToLunarCache = new Map();
+
+    function getKoreanLunarCalClass() {
+      if (typeof KoreanLunarCalendar === 'function') return KoreanLunarCalendar;
+      if (window.KoreanLunarCalendar && typeof window.KoreanLunarCalendar === 'function') return window.KoreanLunarCalendar;
+      if (window.KoreanLunarCalendar && typeof window.KoreanLunarCalendar.default === 'function') return window.KoreanLunarCalendar.default;
+      return null;
+    }
+
+    function getIntlChineseParts(year, month, day) {
+      try {
+        // UTC 03:00 = KST 12:00 정오로 맞춰 자정/타임존 오차 방지
+        const dt = new Date(Date.UTC(year, month - 1, day, 3, 0, 0));
+        const fmt = new Intl.DateTimeFormat('en-US', {
+          timeZone: 'Asia/Seoul',
+          calendar: 'chinese',
+          year: 'numeric',
+          month: 'numeric',
+          day: 'numeric'
+        });
+        const parts = fmt.formatToParts(dt);
+        const relY = parts.find(p => p.type === 'relatedYear');
+        const yPart = parts.find(p => p.type === 'year');
+        const mPart = parts.find(p => p.type === 'month');
+        const dPart = parts.find(p => p.type === 'day');
+        if (!mPart || !dPart) return null;
+
+        const mStr = String(mPart.value);
+        const isLeap = /bis/i.test(mStr);
+        const lunarM = parseInt(mStr, 10);
+        const lunarD = parseInt(dPart.value, 10);
+        const lunarY = relY ? parseInt(relY.value, 10) : (yPart ? parseInt(yPart.value, 10) : year);
+        if (!lunarY || !lunarM || !lunarD) return null;
+        return { year: lunarY, month: lunarM, day: lunarD, isLeap };
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function solarToLunar(year, month, day) {
+      const key = `${year}-${month}-${day}`;
+      if (solarToLunarCache.has(key)) return solarToLunarCache.get(key);
+
+      let result = null;
+      const CalCls = getKoreanLunarCalClass();
+      if (CalCls) {
+        try {
+          const cal = new CalCls();
+          if (cal.setSolarDate(year, month, day)) {
+            const l = cal.getLunarCalendar();
+            if (l && l.year && l.month && l.day) {
+              result = { year: l.year, month: l.month, day: l.day, isLeap: Boolean(l.intercalation) };
+            }
+          }
+        } catch (e) {}
+      }
+
+      if (!result) {
+        result = getIntlChineseParts(year, month, day);
+      }
+
+      solarToLunarCache.set(key, result);
+      return result;
+    }
+
+    function intlLunarToSolar(lunarYear, lunarMonth, lunarDay, isLeap = false) {
+      try {
+        const baseMs = Date.UTC(lunarYear, lunarMonth - 1, lunarDay, 3, 0, 0);
+        for (let offset = -5; offset <= 80; offset++) {
+          const dObj = new Date(baseMs + offset * 86400000);
+          const sy = dObj.getUTCFullYear();
+          const sm = dObj.getUTCMonth() + 1;
+          const sd = dObj.getUTCDate();
+          const lp = getIntlChineseParts(sy, sm, sd);
+          if (lp && lp.year === lunarYear && lp.month === lunarMonth && lp.day === lunarDay && lp.isLeap === isLeap) {
+            return { year: sy, month: sm, day: sd };
+          }
+        }
+      } catch (e) {}
+      return null;
+    }
+
+    function lunarToSolar(lunarYear, lunarMonth, lunarDay, isLeap = false) {
+      const key = `${lunarYear}-${lunarMonth}-${lunarDay}-${isLeap ? 1 : 0}`;
+      if (lunarToSolarCache.has(key)) return lunarToSolarCache.get(key);
+
+      let result = null;
+      const CalCls = getKoreanLunarCalClass();
+      if (CalCls) {
+        try {
+          const cal = new CalCls();
+          if (cal.setLunarDate(lunarYear, lunarMonth, lunarDay, isLeap)) {
+            const s = cal.getSolarCalendar();
+            if (s && s.year && s.month && s.day) {
+              result = { year: s.year, month: s.month, day: s.day };
+            }
+          }
+        } catch (e) {}
+      }
+
+      if (!result && !isLeap && VERIFIED_LUNAR_MAP[key]) {
+        result = { ...VERIFIED_LUNAR_MAP[key] };
+      }
+
+      if (!result) {
+        result = intlLunarToSolar(lunarYear, lunarMonth, lunarDay, isLeap);
+      }
+
+      lunarToSolarCache.set(key, result);
+      return result;
+    }
+
+    // 특정 연도(targetYear)에 해당하는 가족 생일의 양력 날짜 계산
+    function getBirthdayOccurrence(person, targetYear) {
+      if (person.calendar === 'solar') {
+        return { year: targetYear, month: person.month, day: person.day, ymd: makeYMD(targetYear, person.month, person.day) };
+      }
+      const s = lunarToSolar(targetYear, person.month, person.day, false);
+      if (s) {
+        return { year: s.year, month: s.month, day: s.day, ymd: makeYMD(s.year, s.month, s.day) };
+      }
+      return null;
+    }
+
+    // 특정 양력 날짜(YYYY-MM-DD)에 겹치는 가족 생일 배열 반환
+    function getBirthdaysOnDate(ymdStr) {
+      const { year } = parseYMD(ymdStr);
+      const hits = [];
+      for (const person of FAMILY_BIRTHDAYS) {
+        if (person.calendar === 'solar') {
+          if (makeYMD(year, person.month, person.day) === ymdStr) {
+            hits.push({ person, lunarYearRef: year });
+          }
+        } else {
+          // 음력 11~12월 생일이 다음 양력 연도 1월로 넘어가는 경우까지 포함해 체크
+          for (const ly of [year - 1, year]) {
+            const occ = getBirthdayOccurrence(person, ly);
+            if (occ && occ.ymd === ymdStr) {
+              hits.push({ person, lunarYearRef: ly });
+              break;
+            }
+          }
+        }
+      }
+      return hits;
+    }
+
+    // ---------------------------------------------------------------------
+    // 4. 매월 21일 자동 반영 계산 & 포맷 유틸리티
+    // ---------------------------------------------------------------------
+    function getAutoConfirmedCutoffYM(dateObj = new Date()) {
+      if (!state.autoConfirmEnabled) return BASE_START_YM;
+      const { year, month, day } = getKSTParts(dateObj);
+      const cutoffDay = Math.min(28, Math.max(1, Number(state.autoConfirmDay) || 21));
+      let cutoffYM = day >= cutoffDay ? makeYM(year, month) : addMonthsYM(makeYM(year, month), -1);
+      if (cutoffYM < BASE_START_YM) cutoffYM = BASE_START_YM;
+      const maxYM = `${MAX_PLAN_YEAR}-12`;
+      if (cutoffYM > maxYM) cutoffYM = maxYM;
+      return cutoffYM;
+    }
+
+    function getNextAutoConfirmInfo(dateObj = new Date()) {
+      const { year, month, day } = getKSTParts(dateObj);
+      const cutoffDay = Math.min(28, Math.max(1, Number(state.autoConfirmDay) || 21));
+      let targetYM = day < cutoffDay ? makeYM(year, month) : addMonthsYM(makeYM(year, month), 1);
+      if (targetYM <= BASE_START_YM) targetYM = '2027-01';
+      const tp = parseYM(targetYM);
+
+      const todayUtc = Date.UTC(year, month - 1, day);
+      const targetUtc = Date.UTC(tp.year, tp.month - 1, cutoffDay);
+      const daysLeft = Math.max(0, Math.round((targetUtc - todayUtc) / 86400000));
+
+      return {
+        targetYM,
+        dateDot: `${tp.year}.${pad2(tp.month)}.${pad2(cutoffDay)}`,
+        daysLeft,
+        cutoffDay
+      };
+    }
+
+    function formatKRW(manwon) {
+      const rounded = Math.round(Number(manwon) || 0);
+      if (rounded === 0) return '0원';
+      const sign = rounded < 0 ? '-' : '';
+      const abs = Math.abs(rounded);
+      const eok = Math.floor(abs / 10000);
+      const rest = abs % 10000;
+      if (eok === 0) return `${sign}${rest.toLocaleString('ko-KR')}만 원`;
+      if (rest === 0) return `${sign}${eok.toLocaleString('ko-KR')}억 원`;
+      return `${sign}${eok.toLocaleString('ko-KR')}억 ${rest.toLocaleString('ko-KR')}만 원`;
+    }
+
+    function escapeHtml(str) {
+      return String(str == null ? '' : str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function getCssVar(name) {
+      return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    }
+
+    // ---------------------------------------------------------------------
+    // 5. 핵심 저축 계산 엔진
+    // ---------------------------------------------------------------------
+    function getTargetGoal() {
+      return Math.max(0, Number(state.targetGoal) || 0);
+    }
+
+    function getBaseRuleForMonth(ym) {
+      const sorted = [...state.savingsRules].sort((a, b) => a.startYM.localeCompare(b.startYM));
+      let matched = sorted[0] || { me: 200, wife: 130, startYM: '2027-01' };
+      for (const rule of sorted) {
+        if (rule.startYM <= ym) matched = rule;
+      }
+      return matched;
+    }
+
+    function getPlannedAmounts(ym) {
+      const base = getBaseRuleForMonth(ym);
+      const ov = state.monthlyOverrides[ym];
+      const hasOverride = Boolean(ov && (ov.me !== undefined || ov.wife !== undefined));
+      const me = ov && ov.me !== undefined ? Math.max(0, Number(ov.me) || 0) : Math.max(0, Number(base.me) || 0);
+      const wife = ov && ov.wife !== undefined ? Math.max(0, Number(ov.wife) || 0) : Math.max(0, Number(base.wife) || 0);
+      return { me, wife, hasOverride, baseMe: Number(base.me) || 0, baseWife: Number(base.wife) || 0 };
+    }
+
+    function buildProjection({ annualRate = null, horizonMonths = MAX_HORIZON_MONTHS } = {}) {
+      const rate = annualRate !== null ? annualRate : (Number(state.annualRate) || 0);
+      const monthlyRate = rate / 100 / 12;
+      const targetGoal = getTargetGoal();
+      const cutoffYM = getAutoConfirmedCutoffYM();
+
+      const extraByMonth = {};
+      for (const item of state.extras) {
+        extraByMonth[item.ym] = (extraByMonth[item.ym] || 0) + (Number(item.amount) || 0);
+      }
+
+      const initBal = Math.max(0, Number(state.initialBalance) || 0);
+      let balance = initBal;
+      let cumMe = 0;
+      let cumWife = 0;
+      let cumExtra = 0;
+      let cumInterest = 0;
+      let reachedYM = initBal >= targetGoal && targetGoal > 0 ? BASE_START_YM : null;
+
+      const startPoint = {
+        ym: BASE_START_YM,
+        me: 0,
+        wife: 0,
+        extra: 0,
+        interest: 0,
+        monthlySave: 0,
+        balance: initBal,
+        cumMe: 0,
+        cumWife: 0,
+        cumExtra: 0,
+        cumInterest: 0,
+        hasOverride: false,
+        isAutoConfirmed: true,
+        isManualConfirmed: false,
+        confirmed: true
+      };
+
+      const series = [startPoint];
+      let lastConfirmedPoint = startPoint;
+
+      for (let i = 1; i <= horizonMonths; i++) {
+        const ym = addMonthsYM(BASE_START_YM, i);
+        const { me, wife, hasOverride } = getPlannedAmounts(ym);
+        const extra = extraByMonth[ym] || 0;
+        const interest = monthlyRate > 0 ? balance * monthlyRate : 0;
+
+        balance = balance + interest + me + wife + extra;
+        cumMe += me;
+        cumWife += wife;
+        cumExtra += extra;
+        cumInterest += interest;
+
+        const isAutoConfirmed = state.autoConfirmEnabled && ym <= cutoffYM;
+        const isManualConfirmed = Boolean(state.confirmedMonths[ym]);
+        const confirmed = isAutoConfirmed || isManualConfirmed;
+
+        const point = {
+          ym,
+          me,
+          wife,
+          extra,
+          interest,
+          monthlySave: me + wife,
+          balance,
+          cumMe,
+          cumWife,
+          cumExtra,
+          cumInterest,
+          hasOverride,
+          isAutoConfirmed,
+          isManualConfirmed,
+          confirmed
+        };
+
+        series.push(point);
+        if (confirmed) lastConfirmedPoint = point;
+        if (!reachedYM && targetGoal > 0 && balance >= targetGoal) {
+          reachedYM = ym;
+        }
+      }
+
+      return { series, lastConfirmedPoint, reachedYM, cutoffYM, rate, extraByMonth };
+    }
+
+    // ---------------------------------------------------------------------
+    // 6. 탭 전환 & 테마 스위처
+    // ---------------------------------------------------------------------
+    function setTheme(themeKey, showNotice = false) {
+      const valid = THEMES[themeKey] ? themeKey : 'sage';
+      state.theme = valid;
+      document.documentElement.setAttribute('data-theme', valid);
+      saveState();
+
+      Object.keys(THEMES).forEach(key => {
+        const btn = document.getElementById(`theme-btn-${key}`);
+        if (btn) btn.classList.toggle('active', key === valid);
+      });
+
+      if (appInitialized && currentTab === 'home') {
+        renderDonutChart();
+      }
+      if (showNotice) {
+        showToast(`${THEMES[valid].label} 시안으로 변경되었어요`);
+      }
+    }
+
+    function openThemeModal() {
+      const el = document.getElementById('theme-modal');
+      if (!el) return;
+      el.classList.remove('hidden');
+      el.classList.add('flex');
+    }
+
+    function closeThemeModal() {
+      const el = document.getElementById('theme-modal');
+      if (!el) return;
+      el.classList.add('hidden');
+      el.classList.remove('flex');
+    }
+
+    function switchTab(tab) {
+      currentTab = tab;
+      const tabs = ['home', 'savings', 'settings'];
+      tabs.forEach(t => {
+        const panel = document.getElementById(`tab-${t}`);
+        const navBtn = document.getElementById(`nav-${t}`);
+        if (panel) panel.classList.toggle('hidden', t !== tab);
+        if (navBtn) navBtn.classList.toggle('active', t === tab);
+      });
+
+      window.requestAnimationFrame(() => {
+        if (tab === 'home') renderHomeTab();
+        else if (tab === 'savings') renderSavingsTab();
+        else if (tab === 'settings') renderSettingsTab();
+      });
+    }
+
+    // ---------------------------------------------------------------------
+    // 7. 전체 렌더링
+    // ---------------------------------------------------------------------
+    function renderAll() {
+      renderHeaderStatus();
+      renderHomeTab();
+      renderSavingsTab();
+      renderSettingsTab();
+    }
+
+    function renderHeaderStatus() {
+      const cutoffYM = getAutoConfirmedCutoffYM();
+      const nextInfo = getNextAutoConfirmInfo();
+      const subEl = document.getElementById('header-cutoff-sub');
+      const pillEl = document.getElementById('nav-next-update-pill');
+
+      if (subEl) {
+        subEl.textContent = state.autoConfirmEnabled
+          ? `${formatYMDot(cutoffYM)} 기준 · 매월 ${nextInfo.cutoffDay}일 자동 반영`
+          : `${formatYMDot(cutoffYM)} 기준 · 수동 확정 모드`;
+      }
+      if (pillEl) {
+        pillEl.textContent = state.autoConfirmEnabled
+          ? `다음 자동 반영: ${nextInfo.dateDot} (D-${nextInfo.daysLeft})`
+          : '자동 반영 꺼짐';
+      }
+    }
+
+    // ---------------------------------------------------------------------
+    // 8. [탭 1] 홈 대시보드 렌더링
+    // ---------------------------------------------------------------------
+    function setTableEndYear(yearVal) {
+      const parsed = Math.min(MAX_PLAN_YEAR, Math.max(2032, Number(yearVal) || 2032));
+      tableEndYear = parsed;
+      const tSel = document.getElementById('table-end-year-select');
+      if (tSel) tSel.value = String(parsed);
+      const proj = buildProjection({ horizonMonths: MAX_HORIZON_MONTHS });
+      renderHomeYearlyTable(proj.series);
+    }
+
+    function renderHomeTab() {
+      const targetGoal = getTargetGoal();
+      const proj = buildProjection({ horizonMonths: MAX_HORIZON_MONTHS });
+      const latest = proj.lastConfirmedPoint;
+      const nextInfo = getNextAutoConfirmInfo();
+
+      // 카드 1: 현재 확정 누적 자산
+      document.getElementById('kpi-current-asset').textContent = formatKRW(latest.balance);
+      const badgeEl = document.getElementById('kpi-auto-badge');
+      if (badgeEl) badgeEl.textContent = state.autoConfirmEnabled ? `매월 ${nextInfo.cutoffDay}일 자동` : '수동 확정 모드';
+      const subEl = document.getElementById('kpi-current-sub');
+      if (latest.ym === BASE_START_YM) {
+        subEl.textContent = `${formatYM(latest.ym)} 말 초기 확정 자산`;
+      } else {
+        const tag = latest.isAutoConfirmed ? '자동 반영됨' : '수동 확정됨';
+        subEl.textContent = `${formatYM(latest.ym)} 기준 (${tag}) · 영민 ${formatKRW(latest.cumMe)} / 상민 ${formatKRW(latest.cumWife)}`;
+      }
+      document.getElementById('kpi-next-auto-text').textContent = state.autoConfirmEnabled
+        ? `다음 자동 반영: ${nextInfo.dateDot}`
+        : '수동 체크 시 업데이트';
+
+      // 카드 2: 월 기본 저축 계획
+      const refYM = proj.cutoffYM < '2027-01' ? '2027-01' : proj.cutoffYM;
+      const activePlan = getPlannedAmounts(refYM);
+      const mTotal = activePlan.me + activePlan.wife;
+      const ymPct = mTotal > 0 ? ((activePlan.me / mTotal) * 100).toFixed(1) : '50.0';
+      const smPct = mTotal > 0 ? (100 - Number(ymPct)).toFixed(1) : '50.0';
+
+      document.getElementById('kpi-monthly-ref-ym').textContent = `${formatYMDot(refYM)} 적용`;
+      document.getElementById('kpi-monthly-total').textContent = `월 ${formatKRW(mTotal)}`;
+      document.getElementById('kpi-ratio-ym').style.width = `${ymPct}%`;
+      document.getElementById('kpi-ratio-sm').style.width = `${smPct}%`;
+      document.getElementById('kpi-ym-text').textContent = `영민 ${activePlan.me.toLocaleString('ko-KR')}만 (${ymPct}%)`;
+      document.getElementById('kpi-sm-text').textContent = `상민 ${activePlan.wife.toLocaleString('ko-KR')}만 (${smPct}%)`;
+      document.getElementById('kpi-annual-pace').textContent = `연 ${formatKRW(mTotal * 12)} 저축 속도`;
+
+      // 카드 3: 저축 목표 달성률
+      const pct = targetGoal > 0 ? Math.min(100, (latest.balance / targetGoal) * 100) : 100;
+      const remaining = Math.max(0, targetGoal - latest.balance);
+      document.getElementById('kpi-progress-pct').textContent = `${pct.toFixed(1)}%`;
+      document.getElementById('kpi-target-goal-text').textContent = state.goalMemo
+        ? `/ 목표 ${formatKRW(targetGoal)} (${state.goalMemo})`
+        : `/ 목표 ${formatKRW(targetGoal)}`;
+      document.getElementById('kpi-progress-bar').style.width = `${pct}%`;
+      document.getElementById('kpi-remaining-text').textContent = remaining <= 0
+        ? '목표 금액 달성 완료!'
+        : `남은 금액 ${formatKRW(remaining)}`;
+
+      const dBadge = document.getElementById('kpi-d-badge');
+      if (remaining <= 0) dBadge.textContent = '달성 완료!';
+      else if (proj.reachedYM) dBadge.textContent = `${formatYM(proj.reachedYM)} 예상`;
+      else dBadge.textContent = `${MAX_PLAN_YEAR}년 내 미달성`;
+
+      const tSel = document.getElementById('table-end-year-select');
+      if (tSel) tSel.value = String(tableEndYear);
+      document.getElementById('summary-rate-pill').textContent = `연 수익률 ${proj.rate.toFixed(1)}%`;
+
+      // 섹션 렌더링
+      renderCalendar();
+      renderFamilyBirthdays();
+      populateQuickEditSelect(proj.cutoffYM);
+      renderHomeYearlyTable(proj.series);
+      renderDonutChart();
+    }
+
+    // ---------------------------------------------------------------------
+    // 9. 영민 · 상민 캘린더 (메모 추가/수정/삭제 + 음력 생일 자동 표시)
+    // ---------------------------------------------------------------------
+    function updateCalendarFilterButtons() {
+      ['all', 'together', 'youngmin', 'sangmin', 'bday'].forEach(f => {
+        const btn = document.getElementById(`cal-filter-${f}`);
+        if (!btn) return;
+        if (f === calFilter) {
+          btn.className = 'px-2.5 py-1 rounded-full cursor-pointer transition-colors whitespace-nowrap t-primary-bg';
+        } else {
+          btn.className = 'px-2.5 py-1 rounded-full cursor-pointer transition-colors whitespace-nowrap t-text-sub hover:t-text-main';
+        }
+      });
+    }
+
+    function setCalendarFilter(filter) {
+      calFilter = filter;
+      renderCalendar();
+    }
+
+    function shiftCalendarMonth(delta) {
+      let y = calYear;
+      let m = calMonth + delta;
+      while (m > 12) { m -= 12; y += 1; }
+      while (m < 1)  { m += 12; y -= 1; }
+      calYear = Math.min(2060, Math.max(2020, y));
+      calMonth = m;
+      // 현재 선택된 날짜가 이 달에 없으면 1일로 이동
+      const sp = parseYMD(selectedDateStr);
+      if (sp.year !== calYear || sp.month !== calMonth) {
+        selectedDateStr = makeYMD(calYear, calMonth, 1);
+      }
+      renderCalendar();
+    }
+
+    function goCalendarToday() {
+      calYear = todayKST.year;
+      calMonth = todayKST.month;
+      selectedDateStr = todayYMDStr;
+      cancelEditCalendarNote();
+      renderCalendar();
+    }
+
+    function jumpCalendarToDate(ymdStr) {
+      const p = parseYMD(ymdStr);
+      calYear = Math.min(2060, Math.max(2020, p.year));
+      calMonth = p.month;
+      selectedDateStr = ymdStr;
+      cancelEditCalendarNote();
+      renderCalendar();
+      const sec = document.getElementById('calendar-section');
+      if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function selectCalendarDate(ymdStr) {
+      const p = parseYMD(ymdStr);
+      if (p.year !== calYear || p.month !== calMonth) {
+        calYear = p.year;
+        calMonth = p.month;
+      }
+      selectedDateStr = ymdStr;
+      cancelEditCalendarNote();
+      renderCalendar();
+    }
+
+    function updateNoteTagButtons() {
+      document.querySelectorAll('.note-tag-btn').forEach(btn => {
+        const tag = btn.getAttribute('data-note-tag');
+        const info = NOTE_TAGS[tag];
+        if (!info) return;
+        if (tag === selectedNoteTag) {
+          btn.className = `note-tag-btn px-2.5 py-1 rounded-full text-[11px] font-extrabold cursor-pointer transition-all ${info.cls} ring-2 ring-[var(--primary)]`;
+        } else {
+          btn.className = 'note-tag-btn px-2.5 py-1 rounded-full text-[11px] font-semibold cursor-pointer transition-all t-subtle t-text-muted border t-border hover:t-text-main';
+        }
+      });
+    }
+
+    function selectNoteTag(tag) {
+      selectedNoteTag = NOTE_TAGS[tag] ? tag : 'together';
+      updateNoteTagButtons();
+    }
+
+    function handleAddCalendarNote(e) {
+      e.preventDefault();
+      const textInput = document.getElementById('cal-note-text');
+      const timeInput = document.getElementById('cal-note-time');
+      const text = textInput.value.trim();
+      const time = timeInput.value.trim();
+      if (!text) return;
+
+      if (!Array.isArray(state.calendarNotes[selectedDateStr])) {
+        state.calendarNotes[selectedDateStr] = [];
+      }
+
+      if (editingNoteId) {
+        const list = state.calendarNotes[selectedDateStr];
+        const idx = list.findIndex(n => n.id === editingNoteId);
+        if (idx >= 0) {
+          list[idx] = { ...list[idx], tag: selectedNoteTag, time, text };
+        }
+        cancelEditCalendarNote();
+        showToast('캘린더 메모를 수정했어요');
+      } else {
+        state.calendarNotes[selectedDateStr].push({
+          id: `cn-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+          tag: selectedNoteTag,
+          time,
+          text
+        });
+        textInput.value = '';
+        timeInput.value = '';
+        showToast(`${selectedDateStr.replace(/-/g, '.')}에 메모를 추가했어요`);
+      }
+
+      saveState();
+      renderCalendar();
+    }
+
+    function startEditCalendarNote(dateStr, noteId) {
+      const list = state.calendarNotes[dateStr] || [];
+      const target = list.find(n => n.id === noteId);
+      if (!target) return;
+      editingNoteId = noteId;
+      selectedDateStr = dateStr;
+      selectedNoteTag = NOTE_TAGS[target.tag] ? target.tag : 'together';
+      document.getElementById('cal-note-time').value = target.time || '';
+      const textEl = document.getElementById('cal-note-text');
+      textEl.value = target.text || '';
+      document.getElementById('cal-note-submit-btn').textContent = '수정 저장';
+      document.getElementById('cal-note-cancel-edit').classList.remove('hidden');
+      updateNoteTagButtons();
+      textEl.focus();
+    }
+
+    function cancelEditCalendarNote() {
+      editingNoteId = null;
+      const tEl = document.getElementById('cal-note-text');
+      const tmEl = document.getElementById('cal-note-time');
+      const subBtn = document.getElementById('cal-note-submit-btn');
+      const cBtn = document.getElementById('cal-note-cancel-edit');
+      if (tEl) tEl.value = '';
+      if (tmEl) tmEl.value = '';
+      if (subBtn) subBtn.textContent = '일정 추가';
+      if (cBtn) cBtn.classList.add('hidden');
+    }
+
+    function deleteCalendarNote(dateStr, noteId) {
+      const list = state.calendarNotes[dateStr];
+      if (!Array.isArray(list)) return;
+      state.calendarNotes[dateStr] = list.filter(n => n.id !== noteId);
+      if (state.calendarNotes[dateStr].length === 0) {
+        delete state.calendarNotes[dateStr];
+      }
+      if (editingNoteId === noteId) cancelEditCalendarNote();
+      saveState();
+      renderCalendar();
+      showToast('메모를 삭제했어요');
+    }
+
+    function renderCalendar() {
+      const grid = document.getElementById('calendar-grid');
+      const titleEl = document.getElementById('cal-month-title');
+      if (!grid || !titleEl) return;
+
+      titleEl.textContent = `${calYear}년 ${calMonth}월`;
+      updateCalendarFilterButtons();
+      updateNoteTagButtons();
+
+      const firstDow = getWeekdayIndex(calYear, calMonth, 1);
+      const daysInMonth = new Date(Date.UTC(calYear, calMonth, 0)).getUTCDate();
+      const prevMonthDays = new Date(Date.UTC(calYear, calMonth - 1, 0)).getUTCDate();
+
+      const totalCells = Math.ceil((firstDow + daysInMonth) / 7) * 7;
+      const cellsHtml = [];
+
+      for (let idx = 0; idx < totalCells; idx++) {
+        let cellY = calYear;
+        let cellM = calMonth;
+        let cellD = 0;
+        let isOutside = false;
+
+        if (idx < firstDow) {
+          cellD = prevMonthDays - firstDow + idx + 1;
+          cellM -= 1;
+          if (cellM < 1) { cellM = 12; cellY -= 1; }
+          isOutside = true;
+        } else if (idx >= firstDow + daysInMonth) {
+          cellD = idx - (firstDow + daysInMonth) + 1;
+          cellM += 1;
+          if (cellM > 12) { cellM = 1; cellY += 1; }
+          isOutside = true;
+        } else {
+          cellD = idx - firstDow + 1;
+        }
+
+        const ymd = makeYMD(cellY, cellM, cellD);
+        const dow = idx % 7;
+        const isToday = ymd === todayYMDStr;
+        const isSelected = ymd === selectedDateStr;
+
+        // 음력 초하루/보름만 조용히 표시 (깔끔한 디자인 유지)
+        let lunarLabel = '';
+        if (!isOutside) {
+          const lp = solarToLunar(cellY, cellM, cellD);
+          if (lp && (lp.day === 1 || lp.day === 15)) {
+            lunarLabel = `음 ${lp.month}.${lp.day}`;
+          }
+        }
+
+        // 생일 & 메모 수집 + 필터 적용
+        const bdays = (calFilter === 'all' || calFilter === 'bday') ? getBirthdaysOnDate(ymd) : [];
+        const rawNotes = state.calendarNotes[ymd] || [];
+        const filteredNotes = rawNotes.filter(n => {
+          if (calFilter === 'all') return true;
+          if (calFilter === 'bday') return false;
+          return n.tag === calFilter;
+        });
+
+        const badges = [];
+        for (const b of bdays) {
+          badges.push({
+            isBday: true,
+            label: `🎂 ${b.person.name}`,
+            cls: 't-badge-bday'
+          });
+        }
+        for (const n of filteredNotes) {
+          const info = NOTE_TAGS[n.tag] || NOTE_TAGS.together;
+          badges.push({
+            isBday: false,
+            label: n.time ? `${n.time} ${n.text}` : n.text,
+            cls: info.cls
+          });
+        }
+
+        const visibleCount = 3;
+        const shown = badges.slice(0, visibleCount);
+        const overflow = badges.length - shown.length;
+
+        const dayNumCls = isToday
+          ? 'w-5 h-5 sm:w-6 sm:h-6 rounded-full t-primary-bg inline-flex items-center justify-center text-[11px] sm:text-xs font-extrabold'
+          : `text-[11px] sm:text-xs font-bold ${dow === 0 ? 'text-rose-500' : dow === 6 ? 't-primary-text' : 't-text-main'}`;
+
+        const badgeHtml = shown.map(b => `
+          <div class="px-1 sm:px-1.5 py-0.5 rounded-md text-[9px] sm:text-[10.5px] font-bold leading-tight truncate ${b.cls}" title="${escapeHtml(b.label)}">
+            ${escapeHtml(b.label)}
+          </div>
+        `).join('');
+
+        cellsHtml.push(`
+          <div onclick="selectCalendarDate('${ymd}')" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' ') selectCalendarDate('${ymd}')"
+               class="cal-cell min-h-[74px] sm:min-h-[96px] p-1 sm:p-1.5 flex flex-col gap-0.5 sm:gap-1 ${isOutside ? 'is-outside' : ''} ${isSelected ? 'is-selected' : ''} ${isToday ? 'is-today' : ''}">
+            <div class="flex items-center justify-between gap-0.5">
+              <span class="${dayNumCls} tabular-nums">${cellD}</span>
+              ${lunarLabel ? `<span class="hidden sm:inline text-[9.5px] font-medium t-text-muted tabular-nums">${lunarLabel}</span>` : ''}
+            </div>
+            <div class="flex flex-col gap-0.5 min-w-0">
+              ${badgeHtml}
+              ${overflow > 0 ? `<div class="text-[9px] sm:text-[10px] font-bold t-text-muted px-1">+${overflow}개</div>` : ''}
+            </div>
+          </div>
+        `);
+      }
+
+      grid.innerHTML = cellsHtml.join('');
+      renderSelectedDayDetail();
+    }
+
+    function renderSelectedDayDetail() {
+      const sp = parseYMD(selectedDateStr);
+      const dow = getWeekdayIndex(sp.year, sp.month, sp.day);
+      document.getElementById('cal-selected-solar').textContent = `${sp.year}년 ${sp.month}월 ${sp.day}일 (${WEEKDAYS_KO[dow]})`;
+
+      const lp = solarToLunar(sp.year, sp.month, sp.day);
+      document.getElementById('cal-selected-lunar').textContent = lp
+        ? `음력 ${lp.isLeap ? '윤' : ''}${lp.month}월 ${lp.day}일`
+        : '음력 확인 불가';
+
+      document.getElementById('cal-selected-today-pill').classList.toggle('hidden', selectedDateStr !== todayYMDStr);
+
+      const bdays = getBirthdaysOnDate(selectedDateStr);
+      const notes = state.calendarNotes[selectedDateStr] || [];
+      document.getElementById('cal-selected-count').textContent = `생일 ${bdays.length} · 메모 ${notes.length}`;
+
+      const entriesEl = document.getElementById('cal-day-entries');
+      if (bdays.length === 0 && notes.length === 0) {
+        entriesEl.innerHTML = `<div class="px-3 py-2.5 rounded-xl t-subtle border border-dashed t-border text-xs t-text-muted">아직 등록된 메모가 없습니다. 아래에 글자를 적어보세요!</div>`;
+        return;
+      }
+
+      const items = [];
+      for (const b of bdays) {
+        const age = b.lunarYearRef - b.person.birthYear;
+        const originText = b.person.calendar === 'lunar'
+          ? `음력 ${b.person.month}/${b.person.day}`
+          : `양력 ${b.person.month}/${b.person.day}`;
+        items.push(`
+          <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl t-badge-bday text-xs sm:text-sm">
+            <div class="flex flex-wrap items-center gap-2 font-bold">
+              <span>🎂 ${escapeHtml(b.person.name)} 생일</span>
+              <span class="text-[11px] font-semibold opacity-80">${originText} · ${b.person.birthYear}년생 (만 ${age}세)</span>
+            </div>
+            <span class="text-[10.5px] font-bold opacity-75">자동 표시</span>
+          </div>
+        `);
+      }
+
+      for (const n of notes) {
+        const info = NOTE_TAGS[n.tag] || NOTE_TAGS.together;
+        items.push(`
+          <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl t-subtle border t-border text-xs sm:text-sm">
+            <div class="flex items-center gap-2 min-w-0 flex-1">
+              <span class="text-[10.5px] font-bold px-2 py-0.5 rounded-full shrink-0 ${info.cls}">${info.label}</span>
+              ${n.time ? `<span class="text-[11px] font-bold t-text-muted shrink-0 tabular-nums">${escapeHtml(n.time)}</span>` : ''}
+              <span class="font-semibold t-text-main break-words min-w-0">${escapeHtml(n.text)}</span>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" onclick="startEditCalendarNote('${selectedDateStr}', '${n.id}')" class="t-btn-outline px-2 py-1 text-[11px] font-semibold">수정</button>
+              <button type="button" onclick="deleteCalendarNote('${selectedDateStr}', '${n.id}')" class="t-btn-danger px-2 py-1 text-[11px] font-semibold">삭제</button>
+            </div>
+          </div>
+        `);
+      }
+
+      entriesEl.innerHTML = items.join('');
+    }
+
+    // ---------------------------------------------------------------------
+    // 10. 가족 생일 · 나이 (음력 연도별 자동 업데이트)
+    // ---------------------------------------------------------------------
+    function shiftBirthdayYear(delta) {
+      birthdayDisplayYear = Math.min(MAX_PLAN_YEAR, Math.max(2020, birthdayDisplayYear + delta));
+      renderFamilyBirthdays();
+    }
+
+    function resetBirthdayYear() {
+      birthdayDisplayYear = todayKST.year;
+      renderFamilyBirthdays();
+    }
+
+    function getMilestoneBadge(yearAge) {
+      if (yearAge === 60) return '환갑 🎉';
+      if (yearAge === 61) return '진갑';
+      if (yearAge === 70) return '칠순 🎉';
+      if (yearAge === 80) return '팔순 🎉';
+      if (yearAge === 90) return '구순 🎉';
+      return '';
+    }
+
+    function renderFamilyBirthdays() {
+      const yearLabel = document.getElementById('bday-year-label');
+      const grid = document.getElementById('family-birthday-grid');
+      const banner = document.getElementById('bday-next-banner');
+      const enginePill = document.getElementById('bday-engine-pill');
+      if (!grid || !yearLabel || !banner) return;
+
+      yearLabel.textContent = `${birthdayDisplayYear}년`;
+      if (enginePill) {
+        enginePill.textContent = getKoreanLunarCalClass() && birthdayDisplayYear <= 2050
+          ? '음력 자동 변환 (KARI)'
+          : '음력 자동 변환';
+      }
+
+      // 오늘 기준 가장 가까운 다가오는 생일 찾기 (올해/내년/작년 음력 연말→1월 이월 포함)
+      const upcomingList = [];
+      for (const person of FAMILY_BIRTHDAYS) {
+        let best = null;
+        for (const ly of [todayKST.year - 1, todayKST.year, todayKST.year + 1]) {
+          const occ = getBirthdayOccurrence(person, ly);
+          if (!occ) continue;
+          const diff = diffDaysUTC(todayKST, occ);
+          if (diff >= 0 && (!best || diff < best.diff)) {
+            best = { person, occ, diff, ageAtOcc: ly - person.birthYear };
+          }
+        }
+        if (best) upcomingList.push(best);
+      }
+      upcomingList.sort((a, b) => a.diff - b.diff);
+      const nearest = upcomingList[0];
+
+      if (nearest) {
+        const dow = WEEKDAYS_KO[getWeekdayIndex(nearest.occ.year, nearest.occ.month, nearest.occ.day)];
+        const dText = nearest.diff === 0 ? '오늘!' : `D-${nearest.diff}`;
+        banner.innerHTML = `
+          <div class="flex flex-wrap items-center gap-2 font-bold">
+            <span>🎂 다가오는 생일</span>
+            <span class="font-extrabold">${escapeHtml(nearest.person.name)}</span>
+            <span class="font-semibold opacity-85 tabular-nums">${nearest.occ.year}년 ${nearest.occ.month}월 ${nearest.occ.day}일 (${dow}) · 만 ${nearest.ageAtOcc}세</span>
+          </div>
+          <button type="button" onclick="jumpCalendarToDate('${nearest.occ.ymd}')" class="px-2.5 py-1 rounded-full font-extrabold text-xs cursor-pointer transition-opacity hover:opacity-80" style="background: rgba(255,255,255,0.75); color: var(--bday-text);">
+            ${dText} · 달력 보기 →
+          </button>
+        `;
+      } else {
+        banner.innerHTML = '';
+      }
+
+      // 선택된 연도(birthdayDisplayYear) 기준 6명 카드 렌더링
+      const cards = FAMILY_BIRTHDAYS.map(person => {
+        const occ = getBirthdayOccurrence(person, birthdayDisplayYear);
+        const yearAge = birthdayDisplayYear - person.birthYear;
+        const milestone = getMilestoneBadge(yearAge);
+
+        let dateDisplay = '계산 중';
+        let jumpTarget = todayYMDStr;
+        let dChipHtml = '';
+        let ageMain = `만 ${yearAge}세`;
+        let ageSub = `${birthdayDisplayYear}년 생일 기준`;
+
+        if (occ) {
+          const dow = WEEKDAYS_KO[getWeekdayIndex(occ.year, occ.month, occ.day)];
+          dateDisplay = `${occ.year}.${pad2(occ.month)}.${pad2(occ.day)} (${dow})`;
+          jumpTarget = occ.ymd;
+
+          if (birthdayDisplayYear === todayKST.year) {
+            const diff = diffDaysUTC(todayKST, occ);
+            if (diff === 0) {
+              ageMain = `만 ${yearAge}세`;
+              ageSub = '오늘 생일!';
+              dChipHtml = `<span class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full t-badge-bday whitespace-nowrap">오늘! 🎉</span>`;
+            } else if (diff > 0) {
+              ageMain = `만 ${yearAge - 1}세`;
+              ageSub = `생일 후 만 ${yearAge}세`;
+              const strong = diff <= 14 ? 't-badge-bday font-extrabold' : 't-primary-soft font-bold';
+              dChipHtml = `<span class="text-[11px] px-2.5 py-0.5 rounded-full ${strong} tabular-nums whitespace-nowrap">D-${diff}</span>`;
+            } else {
+              ageMain = `만 ${yearAge}세`;
+              const nextOcc = getBirthdayOccurrence(person, todayKST.year + 1);
+              const nextDiff = nextOcc ? diffDaysUTC(todayKST, nextOcc) : null;
+              ageSub = nextOcc ? `다음 ${nextOcc.month}/${nextOcc.day} (D-${nextDiff})` : '올해 지남';
+              dChipHtml = `<span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full t-subtle t-text-muted whitespace-nowrap">지남</span>`;
+            }
+          } else {
+            dChipHtml = `<span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full t-subtle t-text-sub tabular-nums whitespace-nowrap">${birthdayDisplayYear}년</span>`;
+          }
+        }
+
+        const originText = person.calendar === 'lunar'
+          ? `음력 ${person.month}/${person.day} · ${person.birthYear}년생`
+          : `양력 ${person.month}/${person.day} · ${person.birthYear}년생`;
+
+        const avatarCls = person.side === 'ym' ? 't-primary-soft' : 't-accent-soft';
+
+        return `
+          <button type="button" onclick="jumpCalendarToDate('${jumpTarget}')" class="bday-card p-3.5 sm:p-4 text-left flex flex-col justify-between gap-2.5">
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-9 h-9 rounded-2xl ${avatarCls} flex items-center justify-center font-extrabold text-sm shrink-0">${person.badge}</div>
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="text-sm font-extrabold t-text-main">${escapeHtml(person.name)}</span>
+                    ${milestone ? `<span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded-full t-badge-bday">${milestone}</span>` : ''}
+                  </div>
+                  <div class="text-[11px] font-medium t-text-muted mt-0.5">${originText}</div>
+                </div>
+              </div>
+              ${dChipHtml}
+            </div>
+
+            <div class="pt-2.5 border-t t-border flex items-end justify-between gap-2">
+              <div>
+                <div class="text-[10.5px] font-semibold t-text-muted">${person.calendar === 'lunar' ? `${birthdayDisplayYear}년 양력` : '생일'}</div>
+                <div class="text-xs sm:text-sm font-extrabold t-text-main tabular-nums mt-0.5">${dateDisplay}</div>
+              </div>
+              <div class="text-right">
+                <div class="text-sm font-extrabold t-primary-text tabular-nums">${ageMain}</div>
+                <div class="text-[10.5px] font-medium t-text-muted tabular-nums">${ageSub}</div>
+              </div>
+            </div>
+          </button>
+        `;
+      });
+
+      grid.innerHTML = cards.join('');
+    }
+
+    // ---------------------------------------------------------------------
+    // 11. 빠른 저축 수정 & 도넛 차트 & 연도별 요약표
+    // ---------------------------------------------------------------------
+    function populateQuickEditSelect(cutoffYM) {
+      const sel = document.getElementById('quick-ym-select');
+      if (!sel) return;
+      const prev = sel.value;
+
+      const startYM = cutoffYM >= '2027-01' ? addMonthsYM(cutoffYM, -2) : '2027-01';
+      const clampedStart = startYM < '2027-01' ? '2027-01' : startYM;
+      const opts = [];
+      for (let i = 0; i < 15; i++) {
+        const ym = addMonthsYM(clampedStart, i);
+        if (ym > `${MAX_PLAN_YEAR}-12`) break;
+        const isAuto = state.autoConfirmEnabled && ym <= cutoffYM;
+        const tag = isAuto ? ' (자동 반영)' : state.confirmedMonths[ym] ? ' (수동 확정)' : ' (예정)';
+        opts.push(`<option value="${ym}">${formatYM(ym)}${tag}</option>`);
+      }
+      sel.innerHTML = opts.join('');
+
+      const defaultYM = cutoffYM >= '2027-01' ? cutoffYM : '2027-01';
+      if (prev && [...sel.options].some(o => o.value === prev)) {
+        sel.value = prev;
+      } else {
+        sel.value = defaultYM;
+      }
+      loadQuickEditMonth(sel.value);
+    }
+
+    function loadQuickEditMonth(ym) {
+      if (!ym) return;
+      const { me, wife, hasOverride } = getPlannedAmounts(ym);
+      const cutoffYM = getAutoConfirmedCutoffYM();
+      const isAuto = state.autoConfirmEnabled && ym <= cutoffYM;
+      const isManual = Boolean(state.confirmedMonths[ym]);
+
+      document.getElementById('quick-ym-input').value = me;
+      document.getElementById('quick-sm-input').value = wife;
+
+      const badge = document.getElementById('quick-status-badge');
+      const helper = document.getElementById('quick-helper-text');
+      if (isAuto) {
+        badge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full t-badge-auto whitespace-nowrap';
+        badge.textContent = hasOverride ? '자동 반영 · 수정됨' : '자동 반영됨';
+        helper.textContent = `* ${formatYM(ym)}은 이미 확정 누적 자산에 반영된 월입니다. 수정 후 저장하면 즉시 다시 계산됩니다.`;
+      } else if (isManual) {
+        badge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full t-badge-manual whitespace-nowrap';
+        badge.textContent = '수동 확정됨';
+        helper.textContent = `* 수동으로 확정된 월입니다. 금액 변경 시 즉시 반영됩니다.`;
+      } else {
+        badge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full t-subtle t-text-muted whitespace-nowrap';
+        badge.textContent = '반영 예정';
+        helper.textContent = `* 매월 ${state.autoConfirmDay}일이 지나면 확정 누적 자산에 자동 포함되며, 미리 금액을 조정할 수 있어요.`;
+      }
+    }
+
+    function saveQuickEdit() {
+      const ym = document.getElementById('quick-ym-select').value;
+      const me = Math.max(0, Math.round(Number(document.getElementById('quick-ym-input').value) || 0));
+      const wife = Math.max(0, Math.round(Number(document.getElementById('quick-sm-input').value) || 0));
+      if (!ym) return;
+
+      state.monthlyOverrides[ym] = { me, wife };
+      saveState();
+
+      const isAuto = state.autoConfirmEnabled && ym <= getAutoConfirmedCutoffYM();
+      renderAll();
+      showToast(isAuto
+        ? `${formatYM(ym)} 금액이 수정되어 확정 누적 자산이 업데이트되었어요`
+        : `${formatYM(ym)} 계획 금액이 저장되었어요`);
+    }
+
+    function renderHomeYearlyTable(series) {
+      const tbody = document.getElementById('home-yearly-tbody');
+      if (!tbody) return;
+      const targetGoal = getTargetGoal();
+      const rows = [];
+
+      for (let yr = 2026; yr <= tableEndYear; yr++) {
+        const decPoint = series.find(p => p.ym === `${yr}-12`);
+        if (!decPoint) continue;
+
+        let annualSave = 0;
+        let annualExtraInterest = 0;
+        if (yr > 2026) {
+          const yearPts = series.filter(p => p.ym.startsWith(`${yr}-`));
+          annualSave = yearPts.reduce((acc, p) => acc + p.monthlySave, 0);
+          annualExtraInterest = yearPts.reduce((acc, p) => acc + p.extra + p.interest, 0);
+        }
+
+        const pct = targetGoal > 0 ? (decPoint.balance / targetGoal) * 100 : 100;
+        let note = '';
+        if (yr === 2026) {
+          note = '<span class="text-[11px] font-bold px-2 py-0.5 rounded-full t-badge-auto">초기 자산</span>';
+        } else if (decPoint.isAutoConfirmed) {
+          note = '<span class="text-[11px] font-bold px-2 py-0.5 rounded-full t-badge-auto">자동 반영</span>';
+        } else if (decPoint.balance >= targetGoal && targetGoal > 0) {
+          note = '<span class="text-[11px] font-bold px-2 py-0.5 rounded-full t-primary-soft">목표 달성</span>';
+        } else {
+          note = '<span class="text-[11px] font-semibold t-text-muted">예상</span>';
+        }
+
+        rows.push(`
+          <tr class="hover:bg-black/[0.015] transition-colors">
+            <td class="py-2.5 px-2 font-bold t-text-main whitespace-nowrap">${yr}년</td>
+            <td class="py-2.5 px-2 text-right t-text-sub whitespace-nowrap">${yr === 2026 ? '-' : '+' + formatKRW(annualSave)}</td>
+            <td class="py-2.5 px-2 text-right t-text-muted whitespace-nowrap">${yr === 2026 || Math.round(annualExtraInterest) === 0 ? '-' : (annualExtraInterest >= 0 ? '+' : '') + formatKRW(annualExtraInterest)}</td>
+            <td class="py-2.5 px-2 text-right font-extrabold t-text-main whitespace-nowrap">${formatKRW(decPoint.balance)}</td>
+            <td class="py-2.5 px-2 text-right font-semibold ${pct >= 100 ? 't-primary-text' : 't-text-sub'} whitespace-nowrap">${pct.toFixed(1)}%</td>
+            <td class="py-2.5 px-2 text-right whitespace-nowrap">${note}</td>
+          </tr>
+        `);
+      }
+      tbody.innerHTML = rows.join('');
+    }
+
+    function renderDonutChart() {
+      const svgEl = document.getElementById('donut-chart-svg');
+      const legendEl = document.getElementById('donut-legend');
+      const centerEl = document.getElementById('donut-center-total');
+      const subEl = document.getElementById('donut-subtitle');
+      if (!svgEl || !legendEl || typeof d3 === 'undefined') return;
+
+      const proj = buildProjection({ horizonMonths: MAX_HORIZON_MONTHS });
+      const targetPt = proj.reachedYM
+        ? proj.series.find(p => p.ym === proj.reachedYM)
+        : proj.series.find(p => p.ym === `${tableEndYear}-12`) || proj.series[proj.series.length - 1];
+
+      if (!targetPt) return;
+
+      subEl.textContent = proj.reachedYM
+        ? `달성 예상 시점(${formatYM(targetPt.ym)}) 기준`
+        : `${tableEndYear}년 12월 예상 시점 기준`;
+      centerEl.textContent = formatKRW(targetPt.balance);
+
+      const primary = getCssVar('--primary');
+      const accent = getCssVar('--accent');
+      const initColor = getCssVar('--border-strong');
+      const extraColor = '#8cb6b2';
+      const intColor = '#e3bc6e';
+
+      const items = [
+        { label: '초기 자산 (2026.12)', value: Math.max(0, Number(state.initialBalance) || 0), color: initColor },
+        { label: '영민 저축 누적', value: Math.max(0, targetPt.cumMe), color: primary },
+        { label: '상민 저축 누적', value: Math.max(0, targetPt.cumWife), color: accent }
+      ];
+      if (targetPt.cumExtra > 0) items.push({ label: '비정기 순입금', value: targetPt.cumExtra, color: extraColor });
+      if (targetPt.cumInterest > 1) items.push({ label: '예상 이자·수익', value: targetPt.cumInterest, color: intColor });
+
+      const totalVal = items.reduce((s, d) => s + d.value, 0) || 1;
+
+      const svg = d3.select(svgEl);
+      svg.selectAll('*').remove();
+      svg.attr('viewBox', '0 0 190 190');
+
+      const pie = d3.pie().value(d => d.value).sort(null);
+      const arc = d3.arc().innerRadius(60).outerRadius(86).cornerRadius(5).padAngle(0.02);
+
+      svg.append('g')
+        .attr('transform', 'translate(95,95)')
+        .selectAll('path')
+        .data(pie(items))
+        .enter()
+        .append('path')
+        .attr('d', arc)
+        .attr('fill', d => d.data.color);
+
+      legendEl.innerHTML = items.map(it => {
+        const ratio = ((it.value / totalVal) * 100).toFixed(1);
+        return `
+          <div class="flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color:${it.color};"></span>
+              <span class="t-text-sub font-semibold truncate">${it.label}</span>
+            </div>
+            <div class="text-right tabular-nums whitespace-nowrap">
+              <span class="font-bold t-text-main">${formatKRW(it.value)}</span>
+              <span class="text-[11px] t-text-muted ml-1">${ratio}%</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // ---------------------------------------------------------------------
+    // 12. [탭 2] 저축 관리 (2027~2060년)
+    // ---------------------------------------------------------------------
+    function initYearFilterOptions() {
+      const filterEl = document.getElementById('savings-year-filter');
+      if (!filterEl) return;
+      const prevVal = Number(filterEl.value) || MIN_PLAN_YEAR;
+      const opts = [];
+      for (let yr = MIN_PLAN_YEAR; yr <= MAX_PLAN_YEAR; yr++) {
+        opts.push(`<option value="${yr}">${yr}년</option>`);
+      }
+      filterEl.innerHTML = opts.join('');
+      const clamped = Math.min(MAX_PLAN_YEAR, Math.max(MIN_PLAN_YEAR, prevVal));
+      filterEl.value = String(clamped);
+    }
+
+    function stepSavingsYear(delta) {
+      const filterEl = document.getElementById('savings-year-filter');
+      if (!filterEl) return;
+      const current = Number(filterEl.value) || MIN_PLAN_YEAR;
+      const next = Math.min(MAX_PLAN_YEAR, Math.max(MIN_PLAN_YEAR, current + delta));
+      if (next === current) return;
+      filterEl.value = String(next);
+      renderSavingsTable();
+    }
+
+    function renderSavingsTab() {
+      if (document.getElementById('savings-year-filter').options.length <= 1) {
+        initYearFilterOptions();
+      }
+      const cutoffYM = getAutoConfirmedCutoffYM();
+      const nextInfo = getNextAutoConfirmInfo();
+      const titleEl = document.getElementById('savings-auto-title');
+      const pillEl = document.getElementById('savings-cutoff-pill');
+      const descEl = document.getElementById('savings-auto-desc');
+
+      if (titleEl && pillEl && descEl) {
+        if (state.autoConfirmEnabled) {
+          titleEl.textContent = `매월 ${nextInfo.cutoffDay}일 자동 반영 활성화됨`;
+          pillEl.textContent = `현재 반영 기준: ${formatYMDot(cutoffYM)}`;
+          pillEl.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full t-badge-auto';
+          descEl.textContent = `다음 자동 반영일(${nextInfo.dateDot}, D-${nextInfo.daysLeft})이 되면 별도 버튼 클릭 없이도 확정 누적 자산이 자동으로 올라갑니다. 실제 저축액이 달랐다면 지난 달 금액을 아래에서 자유롭게 수정하세요.`;
+        } else {
+          titleEl.textContent = '수동 확정 모드 사용 중';
+          pillEl.textContent = '자동 반영 꺼짐';
+          pillEl.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full t-subtle t-text-muted';
+          descEl.textContent = '목표 설정 탭에서 매월 자동 반영 기능을 다시 켤 수 있습니다.';
+        }
+      }
+
+      renderSavingsRules();
+      renderSavingsTable();
+      renderExtrasList();
+    }
+
+    function renderSavingsRules() {
+      const container = document.getElementById('savings-rules-list');
+      if (!container) return;
+      const sorted = [...state.savingsRules].sort((a, b) => a.startYM.localeCompare(b.startYM));
+
+      container.innerHTML = sorted.map(r => {
+        const sum = (Number(r.me) || 0) + (Number(r.wife) || 0);
+        const canDelete = sorted.length > 1;
+        return `
+          <div class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-2xl t-subtle border t-border">
+            <div class="flex flex-wrap items-center gap-2 text-xs sm:text-sm">
+              <span class="font-extrabold t-primary-text px-2.5 py-0.5 rounded-full t-primary-soft tabular-nums">${formatYMDot(r.startYM)}~</span>
+              <span class="font-bold t-text-main tabular-nums">월 ${formatKRW(sum)}</span>
+              <span class="t-text-sub text-xs tabular-nums">(영민 ${Number(r.me).toLocaleString('ko-KR')}만 / 상민 ${Number(r.wife).toLocaleString('ko-KR')}만)</span>
+              ${r.note ? `<span class="text-xs t-text-muted">· ${escapeHtml(r.note)}</span>` : ''}
+            </div>
+            ${canDelete ? `<button type="button" onclick="deleteSavingsRule('${r.id}')" class="t-btn-danger px-2.5 py-1 text-[11px] font-bold">삭제</button>` : `<span class="text-[11px] t-text-muted font-semibold">기본 구간</span>`}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function handleAddRule(e) {
+      e.preventDefault();
+      const startYM = document.getElementById('rule-ym').value;
+      const me = Math.max(0, Math.round(Number(document.getElementById('rule-ym-amt').value) || 0));
+      const wife = Math.max(0, Math.round(Number(document.getElementById('rule-sm-amt').value) || 0));
+      const note = document.getElementById('rule-note').value.trim();
+
+      if (!startYM || startYM < '2027-01' || startYM > `${MAX_PLAN_YEAR}-12`) {
+        showToast(`시작 연월은 2027-01 ~ ${MAX_PLAN_YEAR}-12 사이여야 합니다`);
+        return;
+      }
+
+      const existingIdx = state.savingsRules.findIndex(r => r.startYM === startYM);
+      if (existingIdx >= 0) {
+        state.savingsRules[existingIdx] = { ...state.savingsRules[existingIdx], me, wife, note };
+      } else {
+        state.savingsRules.push({ id: `rule-${Date.now()}`, startYM, me, wife, note });
+      }
+      document.getElementById('rule-note').value = '';
+      saveState();
+      renderAll();
+      showToast(`${formatYM(startYM)}부터 기본 저축액이 변경되었어요`);
+    }
+
+    function deleteSavingsRule(id) {
+      if (state.savingsRules.length <= 1) return;
+      state.savingsRules = state.savingsRules.filter(r => r.id !== id);
+      saveState();
+      renderAll();
+      showToast('구간 규칙을 삭제했어요');
+    }
+
+    function renderSavingsTable() {
+      const filterEl = document.getElementById('savings-year-filter');
+      const tbody = document.getElementById('savings-month-tbody');
+      if (!filterEl || !tbody) return;
+      if (filterEl.options.length <= 1) initYearFilterOptions();
+
+      const year = filterEl.value;
+      const proj = buildProjection({ horizonMonths: MAX_HORIZON_MONTHS });
+      const rows = proj.series.filter(p => p.ym.startsWith(`${year}-`));
+
+      tbody.innerHTML = rows.map(p => {
+        let statusBtn = '';
+        if (p.isAutoConfirmed) {
+          statusBtn = `<button type="button" onclick="notifyAutoMonth('${p.ym}')" class="text-[11px] font-bold px-2.5 py-1 rounded-full t-badge-auto cursor-pointer whitespace-nowrap" title="기준일 도래로 자동 반영됨">자동 반영${p.hasOverride ? '*' : ''}</button>`;
+        } else if (p.isManualConfirmed) {
+          statusBtn = `<button type="button" onclick="toggleManualConfirm('${p.ym}')" class="text-[11px] font-bold px-2.5 py-1 rounded-full t-badge-manual cursor-pointer whitespace-nowrap">수동 확정 ✓</button>`;
+        } else {
+          statusBtn = `<button type="button" onclick="toggleManualConfirm('${p.ym}')" class="text-[11px] font-semibold px-2.5 py-1 rounded-full t-subtle t-text-muted border t-border hover:border-[var(--primary)] cursor-pointer whitespace-nowrap">예정</button>`;
+        }
+
+        const extraText = p.extra === 0 ? '-' : `${p.extra > 0 ? '+' : ''}${p.extra.toLocaleString('ko-KR')}만`;
+
+        return `
+          <tr class="hover:bg-black/[0.015] transition-colors">
+            <td class="py-2.5 px-2 font-bold t-text-main whitespace-nowrap">${p.ym.slice(5)}월${p.hasOverride ? ' <span class="text-[10px] t-primary-text font-extrabold">수정</span>' : ''}</td>
+            <td class="py-2 px-2">
+              <input id="ov-me-${p.ym}" type="number" min="0" step="10" value="${p.me}" onkeydown="if(event.key==='Enter') saveMonthOverride('${p.ym}')" class="t-input w-24 px-2 py-1 text-xs sm:text-sm font-bold text-right tabular-nums" />
+            </td>
+            <td class="py-2 px-2">
+              <input id="ov-wife-${p.ym}" type="number" min="0" step="10" value="${p.wife}" onkeydown="if(event.key==='Enter') saveMonthOverride('${p.ym}')" class="t-input w-24 px-2 py-1 text-xs sm:text-sm font-bold text-right tabular-nums" />
+            </td>
+            <td class="py-2.5 px-2 text-right whitespace-nowrap ${p.extra > 0 ? 't-primary-text font-bold' : p.extra < 0 ? 'text-rose-500 font-bold' : 't-text-muted'}">${extraText}</td>
+            <td class="py-2.5 px-2 text-right font-bold t-text-main whitespace-nowrap">${(p.monthlySave + p.extra).toLocaleString('ko-KR')}만</td>
+            <td class="py-2.5 px-2 text-right font-extrabold t-primary-text whitespace-nowrap">${formatKRW(p.balance)}</td>
+            <td class="py-2.5 px-2 text-center">${statusBtn}</td>
+            <td class="py-2.5 px-2 text-right whitespace-nowrap">
+              <div class="inline-flex items-center gap-1">
+                <button type="button" onclick="saveMonthOverride('${p.ym}')" class="t-btn-primary px-2.5 py-1 text-[11px] font-bold">저장</button>
+                ${p.hasOverride ? `<button type="button" onclick="resetMonthOverride('${p.ym}')" class="t-btn-outline px-2 py-1 text-[11px] font-semibold" title="기본 금액으로 복원">원복</button>` : ''}
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function notifyAutoMonth(ym) {
+      showToast(`${formatYM(ym)}은 매월 ${state.autoConfirmDay}일 기준 자동 반영된 월입니다. 금액이 다르면 바로 수정해 주세요!`);
+    }
+
+    function saveMonthOverride(ym) {
+      const meEl = document.getElementById(`ov-me-${ym}`);
+      const wifeEl = document.getElementById(`ov-wife-${ym}`);
+      if (!meEl || !wifeEl) return;
+      const me = Math.max(0, Math.round(Number(meEl.value) || 0));
+      const wife = Math.max(0, Math.round(Number(wifeEl.value) || 0));
+
+      state.monthlyOverrides[ym] = { me, wife };
+      saveState();
+      const isAuto = state.autoConfirmEnabled && ym <= getAutoConfirmedCutoffYM();
+      renderAll();
+      showToast(isAuto
+        ? `${formatYM(ym)} 수정 완료! 확정 누적 자산이 자동 업데이트되었어요`
+        : `${formatYM(ym)} 금액을 저장했어요`);
+    }
+
+    function resetMonthOverride(ym) {
+      delete state.monthlyOverrides[ym];
+      saveState();
+      renderAll();
+      showToast(`${formatYM(ym)}을 기본 구간 금액으로 복원했어요`);
+    }
+
+    function toggleManualConfirm(ym) {
+      if (state.confirmedMonths[ym]) {
+        delete state.confirmedMonths[ym];
+        showToast(`${formatYM(ym)} 수동 확정을 해제했어요`);
+      } else {
+        state.confirmedMonths[ym] = true;
+        showToast(`${formatYM(ym)}을 수동 확정했어요`);
+      }
+      saveState();
+      renderAll();
+    }
+
+    function bulkConfirmYear(shouldConfirm) {
+      const year = document.getElementById('savings-year-filter').value;
+      const cutoffYM = getAutoConfirmedCutoffYM();
+      let changedCount = 0;
+
+      for (let m = 1; m <= 12; m++) {
+        const ym = `${year}-${pad2(m)}`;
+        const isAuto = state.autoConfirmEnabled && ym <= cutoffYM;
+        if (shouldConfirm) {
+          if (!isAuto && !state.confirmedMonths[ym]) {
+            state.confirmedMonths[ym] = true;
+            changedCount++;
+          }
+        } else {
+          if (state.confirmedMonths[ym]) {
+            delete state.confirmedMonths[ym];
+            changedCount++;
+          }
+        }
+      }
+      saveState();
+      renderAll();
+      if (shouldConfirm) {
+        showToast(changedCount > 0 ? `${year}년 전체를 확정 처리했어요` : `${year}년은 이미 모두 확정/자동 반영 상태입니다`);
+      } else {
+        showToast(changedCount > 0
+          ? `${year}년 수동 확정을 해제했어요 (자동 반영 월은 유지)`
+          : `해제할 수동 확정 월이 없습니다 (자동 반영 월은 금액 수정 가능)`);
+      }
+    }
+
+    // 비정기 입출금 관리
+    function openExtraModal() {
+      const modal = document.getElementById('extra-modal');
+      if (!modal) return;
+      const cutoff = getAutoConfirmedCutoffYM();
+      document.getElementById('extra-ym').value = cutoff >= '2027-01' ? cutoff : '2027-01';
+      document.getElementById('extra-amount').value = '';
+      document.getElementById('extra-memo').value = '';
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeExtraModal() {
+      const modal = document.getElementById('extra-modal');
+      if (!modal) return;
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function handleAddExtra(e) {
+      e.preventDefault();
+      const ym = document.getElementById('extra-ym').value;
+      const type = document.getElementById('extra-type').value;
+      const rawAmt = Math.max(0, Math.round(Number(document.getElementById('extra-amount').value) || 0));
+      const memo = document.getElementById('extra-memo').value.trim();
+      if (!ym || rawAmt <= 0 || !memo) return;
+
+      const amount = type === 'minus' ? -rawAmt : rawAmt;
+      state.extras.push({ id: `ex-${Date.now()}`, ym, amount, memo });
+      state.extras.sort((a, b) => a.ym.localeCompare(b.ym));
+      saveState();
+      closeExtraModal();
+      renderAll();
+      showToast(`${formatYM(ym)} 비정기 항목이 반영되었어요`);
+    }
+
+    function deleteExtraItem(id) {
+      state.extras = state.extras.filter(it => it.id !== id);
+      saveState();
+      renderAll();
+      showToast('비정기 항목을 삭제했어요');
+    }
+
+    function renderExtrasList() {
+      const container = document.getElementById('extras-list');
+      if (!container) return;
+      if (state.extras.length === 0) {
+        container.innerHTML = `<div class="p-4 rounded-2xl t-subtle border t-border text-center text-xs t-text-muted">아직 등록된 비정기 입출금 항목이 없습니다. 상여금·여행비 등이 생기면 추가해 보세요!</div>`;
+        return;
+      }
+
+      container.innerHTML = state.extras.map(item => `
+        <div class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-2xl t-subtle border t-border">
+          <div class="flex flex-wrap items-center gap-2 text-xs sm:text-sm">
+            <span class="font-bold t-text-sub tabular-nums">${formatYMDot(item.ym)}</span>
+            <span class="font-extrabold tabular-nums ${item.amount >= 0 ? 't-primary-text' : 'text-rose-500'}">${item.amount >= 0 ? '+' : ''}${formatKRW(item.amount)}</span>
+            <span class="t-text-main font-medium">${escapeHtml(item.memo)}</span>
+          </div>
+          <button type="button" onclick="deleteExtraItem('${item.id}')" class="t-btn-danger px-2.5 py-1 text-[11px] font-bold">삭제</button>
+        </div>
+      `).join('');
+    }
+
+    // ---------------------------------------------------------------------
+    // 13. [탭 3] 목표 설정 & 백업/복원
+    // ---------------------------------------------------------------------
+    function initAutoDaySelect() {
+      const sel = document.getElementById('set-auto-day');
+      if (!sel) return;
+      const opts = [];
+      for (let d = 1; d <= 28; d++) {
+        opts.push(`<option value="${d}">매월 ${d}일</option>`);
+      }
+      sel.innerHTML = opts.join('');
+    }
+
+    function setGoalPreset(amountManwon) {
+      const el = document.getElementById('set-target-goal');
+      if (!el) return;
+      el.value = String(amountManwon);
+      updateSettingsLivePreview();
+    }
+
+    function renderSettingsTab() {
+      initAutoDaySelect();
+      document.getElementById('set-target-goal').value = state.targetGoal;
+      document.getElementById('set-goal-memo').value = state.goalMemo || '';
+      document.getElementById('set-initial-balance').value = state.initialBalance;
+      document.getElementById('set-annual-rate').value = state.annualRate;
+      document.getElementById('set-annual-rate-label').textContent = `${Number(state.annualRate).toFixed(1)}%`;
+      document.getElementById('set-auto-enabled').checked = Boolean(state.autoConfirmEnabled);
+      document.getElementById('set-auto-day').value = String(state.autoConfirmDay);
+
+      updateSettingsLivePreview();
+    }
+
+    function updateSettingsLivePreview() {
+      const goal = Math.max(0, Number(document.getElementById('set-target-goal').value) || 0);
+      const initBal = Math.max(0, Number(document.getElementById('set-initial-balance').value) || 0);
+
+      document.getElementById('set-target-goal-krw').textContent = formatKRW(goal);
+      document.getElementById('set-calc-goal').textContent = formatKRW(goal);
+      document.getElementById('set-initial-krw').textContent = formatKRW(initBal);
+
+      const kst = getKSTParts();
+      const nextInfo = getNextAutoConfirmInfo();
+      const cutoff = getAutoConfirmedCutoffYM();
+      document.getElementById('set-auto-preview').textContent =
+        `오늘(KST): ${kst.year}.${pad2(kst.month)}.${pad2(kst.day)} · 현재 자동 반영 기준: ${formatYMDot(cutoff)} · 다음 자동 반영: ${nextInfo.dateDot}`;
+    }
+
+    function saveAllSettings() {
+      state.targetGoal = Math.max(100, Math.round(Number(document.getElementById('set-target-goal').value) || 0));
+      state.goalMemo = document.getElementById('set-goal-memo').value.trim();
+      state.initialBalance = Math.max(0, Math.round(Number(document.getElementById('set-initial-balance').value) || 0));
+      state.annualRate = Math.max(0, Math.min(12, Number(document.getElementById('set-annual-rate').value) || 0));
+      state.autoConfirmEnabled = document.getElementById('set-auto-enabled').checked;
+      state.autoConfirmDay = Math.min(28, Math.max(1, Number(document.getElementById('set-auto-day').value) || 21));
+
+      saveState();
+      renderAll();
+      showToast('목표 설정과 자동 반영 기준이 저장되었어요');
+    }
+
+    function exportBackupJson() {
+      try {
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `youngmin_sangmin_backup_${todayYMDStr}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast('백업 JSON 파일을 다운로드했어요');
+      } catch (e) {
+        showToast('파일 다운로드 중 문제가 발생했어요. 텍스트 복사를 이용해 주세요');
+      }
+    }
+
+    function copyBackupJson() {
+      const text = JSON.stringify(state, null, 2);
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('백업 JSON 텍스트를 클립보드에 복사했어요');
+      } catch (e) {
+        showToast('복사에 실패했어요. 파일 백업을 이용해 주세요');
+      } finally {
+        ta.remove();
+      }
+    }
+
+    function importBackupJson(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result));
+          if (typeof parsed !== 'object' || !parsed) throw new Error('invalid');
+          state = sanitizeState(parsed);
+          saveState();
+          setTheme(state.theme, false);
+          renderAll();
+          showToast('백업 데이터를 성공적으로 불러왔어요');
+        } catch (err) {
+          showToast('올바른 JSON 백업 파일이 아닙니다');
+        } finally {
+          e.target.value = '';
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function requestResetApp() {
+      openConfirmModal(
+        '기본값으로 초기화할까요?',
+        '직접 수정하신 월별 저축 내역, 비정기 항목, 캘린더 메모가 모두 초기값(5,120만 원 / 월 330만 원 / 목표 2억 원)으로 되돌아갑니다.',
+        () => {
+          state = createDefaultState();
+          saveState();
+          setTheme(state.theme, false);
+          renderAll();
+          showToast('모든 데이터를 기본값으로 초기화했어요');
+        }
+      );
+    }
+
+    // ---------------------------------------------------------------------
+    // 14. 토스트 & 자체 확인 모달
+    // ---------------------------------------------------------------------
+    function showToast(msg) {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const el = document.createElement('div');
+      el.className = 'toast-item';
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.transition = 'opacity 0.25s ease';
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 260);
+      }, 2600);
+    }
+
+    function openConfirmModal(title, msg, onConfirm) {
+      pendingConfirmCallback = onConfirm;
+      document.getElementById('confirm-modal-title').textContent = title;
+      document.getElementById('confirm-modal-msg').textContent = msg;
+      const modal = document.getElementById('confirm-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeConfirmModal(confirmed) {
+      const modal = document.getElementById('confirm-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      const cb = pendingConfirmCallback;
+      pendingConfirmCallback = null;
+      if (confirmed && typeof cb === 'function') cb();
+    }
+
+    // ---------------------------------------------------------------------
+    // 15. 초기화 및 리사이즈 처리
+    // ---------------------------------------------------------------------
+    function bindListeners() {
+      ['set-target-goal', 'set-initial-balance'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) {
+          el.addEventListener('input', updateSettingsLivePreview);
+          el.addEventListener('change', updateSettingsLivePreview);
+        }
+      });
+
+      ['theme-modal', 'extra-modal', 'confirm-modal'].forEach(id => {
+        const modal = document.getElementById(id);
+        if (modal) {
+          modal.addEventListener('click', (e) => {
+            if (e.target === modal) {
+              if (id === 'theme-modal') closeThemeModal();
+              if (id === 'extra-modal') closeExtraModal();
+              if (id === 'confirm-modal') closeConfirmModal(false);
+            }
+          });
+        }
+      });
+    }
+
+    let resizeTimer = null;
+    function handleResize() {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => {
+        if (currentTab === 'home') {
+          renderDonutChart();
+        }
+      }, 120);
+    }
+
+    function initApp() {
+      if (appInitialized) return;
+      appInitialized = true;
+
+      initYearFilterOptions();
+      initAutoDaySelect();
+      bindListeners();
+      setTheme(state.theme, false);
+      switchTab('home');
+
+      window.addEventListener('resize', handleResize);
+    }
+
+    if (document.readyState === 'complete') {
+      initApp();
+    } else {
+      window.addEventListener('load', initApp);
+    }
+  </script>
+</body>
+</html>
