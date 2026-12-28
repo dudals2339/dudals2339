@@ -415,6 +415,70 @@
       background-color: var(--bg-input);
       transform: translateY(-1px);
     }
+
+    /* 실시간 동기화 상태 pill & 사용자 칩 */
+    .sync-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 1.2;
+      background-color: var(--primary-soft);
+      color: var(--primary);
+      white-space: nowrap;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+    .sync-dot {
+      display: inline-block;
+      width: 6px;
+      height: 6px;
+      border-radius: 9999px;
+      background-color: var(--primary);
+      animation: syncPulse 1.6s ease-in-out infinite;
+    }
+    .sync-pill-saving {
+      background-color: var(--accent-soft);
+      color: var(--accent);
+    }
+    .sync-pill-saving .sync-dot {
+      background-color: var(--accent);
+    }
+    .sync-pill-saved .sync-dot {
+      animation: none;
+    }
+    .sync-pill-offline {
+      background-color: var(--bg-subtle);
+      color: var(--text-muted);
+    }
+    .sync-pill-offline .sync-dot {
+      background-color: var(--text-muted);
+      animation: none;
+    }
+    .sync-pill-warn {
+      background-color: var(--bday-bg);
+      color: var(--bday-text);
+      border: 1px solid var(--bday-border);
+    }
+    .sync-user-chip {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 9px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 800;
+      line-height: 1.2;
+      background-color: var(--bg-subtle);
+      color: var(--text-sub);
+      border: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    @keyframes syncPulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.35; }
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -439,23 +503,29 @@
           </div>
         </button>
 
-        <!-- 상단 고정 파스텔 시안 3종 스위처 -->
-        <div class="flex items-center gap-1.5 flex-wrap" role="group" aria-label="파스텔 디자인 시안 선택">
-          <button type="button" id="theme-btn-sage" onclick="setTheme('sage', true)" class="theme-chip px-2.5 py-1 text-[11px] sm:text-xs font-semibold flex items-center gap-1.5">
-            <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background: linear-gradient(135deg, #558870 50%, #d49378 50%);"></span>
-            <span>A 세이지</span>
-          </button>
-          <button type="button" id="theme-btn-peach" onclick="setTheme('peach', true)" class="theme-chip px-2.5 py-1 text-[11px] sm:text-xs font-semibold flex items-center gap-1.5">
-            <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background: linear-gradient(135deg, #d9826c 50%, #7ea392 50%);"></span>
-            <span>B 피치</span>
-          </button>
-          <button type="button" id="theme-btn-sky" onclick="setTheme('sky', true)" class="theme-chip px-2.5 py-1 text-[11px] sm:text-xs font-semibold flex items-center gap-1.5">
-            <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background: linear-gradient(135deg, #5e84d4 50%, #9c82cf 50%);"></span>
-            <span>C 스카이</span>
-          </button>
-          <button type="button" onclick="openThemeModal()" class="t-btn-outline px-2.5 py-1 text-[11px] sm:text-xs font-semibold">
-            비교
-          </button>
+        <!-- 우측: 실시간 동기화 영역 + 파스텔 3종 스위처 -->
+        <div class="flex items-center gap-2 flex-wrap justify-end">
+          <!-- 실시간 동기화 상태/로그인 영역 -->
+          <div id="sync-area" class="flex items-center gap-1.5 flex-wrap justify-end"></div>
+
+          <!-- 상단 고정 파스텔 시안 3종 스위처 -->
+          <div class="flex items-center gap-1.5 flex-wrap" role="group" aria-label="파스텔 디자인 시안 선택">
+            <button type="button" id="theme-btn-sage" onclick="setTheme('sage', true)" class="theme-chip px-2.5 py-1 text-[11px] sm:text-xs font-semibold flex items-center gap-1.5">
+              <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background: linear-gradient(135deg, #558870 50%, #d49378 50%);"></span>
+              <span>A 세이지</span>
+            </button>
+            <button type="button" id="theme-btn-peach" onclick="setTheme('peach', true)" class="theme-chip px-2.5 py-1 text-[11px] sm:text-xs font-semibold flex items-center gap-1.5">
+              <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background: linear-gradient(135deg, #d9826c 50%, #7ea392 50%);"></span>
+              <span>B 피치</span>
+            </button>
+            <button type="button" id="theme-btn-sky" onclick="setTheme('sky', true)" class="theme-chip px-2.5 py-1 text-[11px] sm:text-xs font-semibold flex items-center gap-1.5">
+              <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background: linear-gradient(135deg, #5e84d4 50%, #9c82cf 50%);"></span>
+              <span>C 스카이</span>
+            </button>
+            <button type="button" onclick="openThemeModal()" class="t-btn-outline px-2.5 py-1 text-[11px] sm:text-xs font-semibold">
+              비교
+            </button>
+          </div>
         </div>
       </div>
 
@@ -1100,6 +1170,30 @@
     const MAX_PLAN_YEAR = 2060;
     const MAX_HORIZON_MONTHS = (MAX_PLAN_YEAR - 2026) * 12; // 2027-01 ~ 2060-12 (408개월)
 
+    // ---------------------------------------------------------------------
+    // Firebase 실시간 동기화 설정 (프로젝트: ym-sm-dashboard, Spark 무료 플랜)
+    // - 웹 API 키/설정은 공개용 식별자이며, 실제 접근 제어는 Firestore 보안 규칙이 강제합니다.
+    // - 허용된 두 계정만 /dashboards/shared 문서를 읽고 쓸 수 있습니다.
+    // ---------------------------------------------------------------------
+    const FIREBASE_SDK_VERSION = '13.5.1';
+    const FIREBASE_SDK_BASE = `https://www.gstatic.com/firebasejs/${FIREBASE_SDK_VERSION}/`;
+    const FIREBASE_CONFIG = {
+      apiKey: 'AIzaSyCnsT7dUIbDNHIgoeK8vBJFjMX7nQ7w4Jk',
+      authDomain: 'ym-sm-dashboard.firebaseapp.com',
+      projectId: 'ym-sm-dashboard',
+      storageBucket: 'ym-sm-dashboard.firebasestorage.app',
+      messagingSenderId: '562350259071',
+      appId: '1:562350259071:web:55d3f857bc92ced466b84a'
+    };
+    const SYNC_DOC_COLLECTION = 'dashboards';
+    const SYNC_DOC_ID = 'shared';
+    const SYNC_DEBOUNCE_MS = 250;
+    const ALLOWED_SYNC_EMAILS = ['dudals2339@gmail.com', 'smsmsm930709@gmail.com'];
+    const SYNC_USER_LABELS = {
+      'dudals2339@gmail.com': '영민',
+      'smsmsm930709@gmail.com': '상민'
+    };
+
     const THEMES = {
       sage: { label: 'A. 세이지 가든' },
       peach: { label: 'B. 피치 크림' },
@@ -1223,11 +1317,17 @@
       }
     }
 
-    function saveState() {
+    function saveState(opts) {
       try {
         safeSetItem(STORAGE_KEY, JSON.stringify(state));
       } catch (err) {
         // 저장 불가 환경에서도 현재 세션 상태 유지
+      }
+      const options = opts || {};
+      if (options.skipSync) return;
+      if (isApplyingRemote) return; // 다른 기기의 스냅샷을 반영하는 중에는 되돌려 쓰지 않음
+      if (typeof scheduleSyncWrite === 'function') {
+        scheduleSyncWrite(Boolean(options.immediate));
       }
     }
 
@@ -1321,6 +1421,31 @@
     let birthdayDisplayYear = todayKST.year;
     let pendingConfirmCallback = null;
     let appInitialized = false;
+
+    // Firebase 실시간 동기화 런타임 상태
+    let fbApp = null;
+    let fbAuth = null;
+    let fbDb = null;
+    let fbMods = null;
+    let fbUser = null;
+    let fbInitStarted = false;
+    let fbLoadFailed = false;
+    let syncAuthed = false;
+    let syncEmail = '';
+    let syncStatus = 'loading'; // loading | unavailable | signed-out | unauthorized | connecting | live | saving | saved | offline
+    let syncSigningIn = false;
+    let syncUnsubscribe = null;
+    let syncDocRef = null;
+    let hasResolvedInitialSnapshot = false;
+    let isApplyingRemote = false;
+    let pendingRemoteRender = false;
+    let pendingLocalWrite = false;
+    let isWriteInFlight = false;
+    let writeTimer = null;
+    let savedStatusTimer = null;
+    let lastPushedStateJson = null;
+    let lastSyncedInfo = null; // { byEmail, byLabel, at }
+    let lastSyncErrorToastAt = 0;
 
     // ---------------------------------------------------------------------
     // 3. 한국 음력 ↔ 양력 변환 엔진
@@ -2855,7 +2980,7 @@
           const parsed = JSON.parse(String(reader.result));
           if (typeof parsed !== 'object' || !parsed) throw new Error('invalid');
           state = sanitizeState(parsed);
-          saveState();
+          saveState({ immediate: true });
           setTheme(state.theme, false);
           renderAll();
           showToast('백업 데이터를 성공적으로 불러왔어요');
@@ -2874,7 +2999,7 @@
         '직접 수정하신 월별 저축 내역, 비정기 항목, 캘린더 메모가 모두 초기값(5,120만 원 / 월 330만 원 / 목표 2억 원)으로 되돌아갑니다.',
         () => {
           state = createDefaultState();
-          saveState();
+          saveState({ immediate: true });
           setTheme(state.theme, false);
           renderAll();
           showToast('모든 데이터를 기본값으로 초기화했어요');
@@ -2918,7 +3043,530 @@
     }
 
     // ---------------------------------------------------------------------
-    // 15. 초기화 및 리사이즈 처리
+    // 15. Firebase Google 로그인 & Cloud Firestore 실시간 동기화
+    //     - 문서 경로: /dashboards/shared
+    //     - 허용 계정: ALLOWED_SYNC_EMAILS (보안 규칙에서도 서버 측 강제)
+    // ---------------------------------------------------------------------
+    function isAllowedSyncEmail(email) {
+      return ALLOWED_SYNC_EMAILS.includes(String(email || '').toLowerCase());
+    }
+
+    function hasActiveEditable() {
+      const el = document.activeElement;
+      if (!el) return false;
+      const tag = (el.tagName || '').toUpperCase();
+      return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el.isContentEditable === true;
+    }
+
+    function handleSyncFocusOut() {
+      if (!pendingRemoteRender) return;
+      window.setTimeout(() => {
+        if (pendingRemoteRender && !hasActiveEditable()) {
+          pendingRemoteRender = false;
+          renderAll();
+        }
+      }, 0);
+    }
+
+    function formatKSTShort(dateObj) {
+      try {
+        const fmt = new Intl.DateTimeFormat('en-CA', {
+          timeZone: 'Asia/Seoul',
+          month: '2-digit',
+          day: '2-digit',
+          hour: '2-digit',
+          minute: '2-digit',
+          hour12: false
+        });
+        const parts = fmt.formatToParts(dateObj);
+        const pick = (type) => {
+          const found = parts.find(p => p.type === type);
+          return found ? found.value : '';
+        };
+        let hour = pick('hour');
+        if (hour === '24') hour = '00';
+        return `${pick('month')}.${pick('day')} ${hour}:${pick('minute')}`;
+      } catch (e) {
+        return `${pad2(dateObj.getMonth() + 1)}.${pad2(dateObj.getDate())} ${pad2(dateObj.getHours())}:${pad2(dateObj.getMinutes())}`;
+      }
+    }
+
+    function formatLastSyncedText() {
+      if (!lastSyncedInfo) return '';
+      const who = lastSyncedInfo.byLabel || '';
+      const at = lastSyncedInfo.at;
+      if (!who && !at) return '';
+      if (!at || isNaN(at.getTime())) {
+        return who ? `최근 저장 ${who} · 방금 전` : '';
+      }
+      const when = formatKSTShort(at);
+      return who ? `최근 저장 ${who} · ${when}` : `최근 저장 ${when}`;
+    }
+
+    function renderSyncUI() {
+      const el = document.getElementById('sync-area');
+      if (!el) return;
+
+      if (syncStatus === 'loading') {
+        el.innerHTML = `<span class="sync-pill sync-pill-offline">동기화 확인 중…</span>`;
+        return;
+      }
+      if (syncStatus === 'unavailable') {
+        el.innerHTML = `<span class="sync-pill sync-pill-offline" title="Firebase를 불러오지 못해 이 기기에만 저장됩니다">로컬 모드</span>`;
+        return;
+      }
+      if (!fbUser) {
+        el.innerHTML = `<button type="button" onclick="signInWithGoogleSync()" ${syncSigningIn ? 'disabled' : ''} class="t-btn-outline px-2.5 py-1 text-[11px] sm:text-xs font-semibold whitespace-nowrap">${syncSigningIn ? '로그인 중…' : 'Google 로그인 (실시간 동기화)'}</button>`;
+        return;
+      }
+
+      const email = String(fbUser.email || '').toLowerCase();
+      if (!isAllowedSyncEmail(email)) {
+        el.innerHTML = `
+          <span class="sync-pill sync-pill-warn" title="로그인한 계정: ${escapeHtml(fbUser.email || '')} · 허용된 계정만 실시간 동기화할 수 있어요">허용된 계정만 동기화할 수 있어요</span>
+          <button type="button" onclick="signOutSync()" class="t-btn-outline px-2 py-1 text-[11px] font-semibold whitespace-nowrap">로그아웃</button>
+        `;
+        return;
+      }
+
+      const label = SYNC_USER_LABELS[email] || email;
+      let pillText = '동기화 중';
+      let pillCls = '';
+      if (syncStatus === 'connecting') {
+        pillText = '연결 중…';
+        pillCls = ' sync-pill-offline';
+      } else if (syncStatus === 'saving') {
+        pillText = '저장 중…';
+        pillCls = ' sync-pill-saving';
+      } else if (syncStatus === 'saved') {
+        pillText = '동기화 완료';
+        pillCls = ' sync-pill-saved';
+      } else if (syncStatus === 'offline') {
+        pillText = '오프라인(로컬)';
+        pillCls = ' sync-pill-offline';
+      }
+      const lastText = formatLastSyncedText();
+
+      el.innerHTML = `
+        <span class="sync-pill${pillCls}"><span class="sync-dot"></span>${pillText}</span>
+        <span class="sync-user-chip" title="${escapeHtml(email)}">${escapeHtml(label)}</span>
+        ${lastText ? `<span class="hidden lg:inline text-[11px] t-text-muted tabular-nums whitespace-nowrap">${escapeHtml(lastText)}</span>` : ''}
+        <button type="button" onclick="signOutSync()" class="t-btn-outline px-2 py-1 text-[11px] font-semibold whitespace-nowrap">로그아웃</button>
+      `;
+    }
+
+    function friendlyAuthError(err) {
+      const code = (err && err.code) ? String(err.code) : '';
+      if (code === 'auth/popup-blocked') return '팝업이 차단되어 리디렉션 로그인으로 전환할게요';
+      if (code === 'auth/popup-closed-by-user') return '로그인 창을 닫아 로그인이 취소되었어요';
+      if (code === 'auth/cancelled-popup-request') return '다른 로그인 창이 열려 있어 취소되었어요';
+      if (code === 'auth/network-request-failed') return '네트워크 문제로 로그인하지 못했어요. 연결을 확인해 주세요';
+      if (code === 'auth/unauthorized-domain') return '이 도메인은 로그인이 허용되지 않았어요';
+      if (code === 'auth/operation-not-allowed') return 'Google 로그인이 아직 활성화되지 않았어요';
+      if (code === 'auth/operation-not-supported-in-this-environment') return '이 환경에서는 팝업 로그인을 사용할 수 없어요';
+      return 'Google 로그인에 실패했어요. 잠시 후 다시 시도해 주세요';
+    }
+
+    async function initFirebaseSync() {
+      if (fbInitStarted) return;
+      fbInitStarted = true;
+      syncStatus = 'loading';
+      renderSyncUI();
+
+      try {
+        const [appMod, authMod, fsMod] = await Promise.all([
+          import(`${FIREBASE_SDK_BASE}firebase-app.js`),
+          import(`${FIREBASE_SDK_BASE}firebase-auth.js`),
+          import(`${FIREBASE_SDK_BASE}firebase-firestore.js`)
+        ]);
+
+        fbMods = {
+          GoogleAuthProvider: authMod.GoogleAuthProvider,
+          signInWithPopup: authMod.signInWithPopup,
+          signInWithRedirect: authMod.signInWithRedirect,
+          getRedirectResult: authMod.getRedirectResult,
+          onAuthStateChanged: authMod.onAuthStateChanged,
+          signOut: authMod.signOut,
+          doc: fsMod.doc,
+          onSnapshot: fsMod.onSnapshot,
+          setDoc: fsMod.setDoc,
+          serverTimestamp: fsMod.serverTimestamp
+        };
+
+        fbApp = appMod.initializeApp(FIREBASE_CONFIG);
+        fbAuth = authMod.getAuth(fbApp);
+        fbDb = fsMod.getFirestore(fbApp);
+
+        // 모바일에서 signInWithRedirect 후 돌아왔을 때 로그인 결과를 마무리
+        try {
+          await fbMods.getRedirectResult(fbAuth);
+        } catch (redirectErr) {
+          const code = (redirectErr && redirectErr.code) ? String(redirectErr.code) : '';
+          if (code !== 'auth/popup-closed-by-user' && code !== 'auth/cancelled-popup-request') {
+            showToast(friendlyAuthError(redirectErr));
+          }
+        }
+
+        fbMods.onAuthStateChanged(fbAuth, (user) => {
+          try {
+            handleAuthStateChanged(user);
+          } catch (err) {
+            console.warn('[sync] auth state 처리 오류', err);
+          }
+        });
+      } catch (err) {
+        console.warn('[sync] Firebase 초기화 실패', err);
+        fbLoadFailed = true;
+        syncStatus = 'unavailable';
+        renderSyncUI();
+      }
+    }
+
+    function detachSnapshotListener() {
+      if (syncUnsubscribe) {
+        try { syncUnsubscribe(); } catch (e) { /* noop */ }
+        syncUnsubscribe = null;
+      }
+      syncDocRef = null;
+    }
+
+    function attachSnapshotListener() {
+      if (!syncAuthed || !fbDb || !fbMods) return;
+      detachSnapshotListener();
+      try {
+        syncDocRef = fbMods.doc(fbDb, SYNC_DOC_COLLECTION, SYNC_DOC_ID);
+        syncUnsubscribe = fbMods.onSnapshot(
+          syncDocRef,
+          { includeMetadataChanges: false },
+          (snap) => {
+            try {
+              handleRemoteSnapshot(snap);
+            } catch (err) {
+              handleSyncError(err);
+            }
+          },
+          (err) => handleSyncError(err)
+        );
+      } catch (err) {
+        handleSyncError(err);
+      }
+    }
+
+    function handleAuthStateChanged(user) {
+      const nextUser = user || null;
+      const prevUid = fbUser && fbUser.uid ? fbUser.uid : null;
+      const nextUid = nextUser && nextUser.uid ? nextUser.uid : null;
+
+      // 같은 사용자에 대한 중복 콜백(토큰 갱신 등)은 세션을 유지
+      if (nextUid && prevUid === nextUid && syncUnsubscribe) {
+        fbUser = nextUser;
+        return;
+      }
+
+      fbUser = nextUser;
+
+      detachSnapshotListener();
+      clearTimeout(writeTimer);
+      writeTimer = null;
+      clearTimeout(savedStatusTimer);
+      savedStatusTimer = null;
+      pendingLocalWrite = false;
+      isWriteInFlight = false;
+      hasResolvedInitialSnapshot = false;
+      isApplyingRemote = false;
+      pendingRemoteRender = false;
+      lastPushedStateJson = null;
+      lastSyncedInfo = null;
+
+      if (!nextUser) {
+        syncAuthed = false;
+        syncEmail = '';
+        syncStatus = 'signed-out';
+        renderSyncUI();
+        return;
+      }
+
+      const email = String(nextUser.email || '').toLowerCase();
+      if (!isAllowedSyncEmail(email)) {
+        syncAuthed = false;
+        syncEmail = '';
+        syncStatus = 'unauthorized';
+        renderSyncUI();
+        showToast('허용된 계정만 실시간 동기화를 사용할 수 있어요 (영민·상민 Google 계정만 가능)');
+        return;
+      }
+
+      syncAuthed = true;
+      syncEmail = email;
+      syncStatus = 'connecting';
+      renderSyncUI();
+      attachSnapshotListener();
+    }
+
+    function applyRemoteState(remoteState) {
+      isApplyingRemote = true;
+      try {
+        const prevTheme = state.theme;
+        state = remoteState;
+        // 오프라인 캐시(localStorage)에도 즉시 반영
+        try { safeSetItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) { /* noop */ }
+        if (state.theme !== prevTheme) {
+          setTheme(state.theme, false); // isApplyingRemote === true 라서 Firestore로 되쓰지 않음
+        }
+        lastPushedStateJson = JSON.stringify(sanitizeState(state));
+        // 사용자가 입력 중인 폼이 있으면 포커스가 빠진 뒤에 렌더링
+        if (hasActiveEditable()) {
+          pendingRemoteRender = true;
+        } else {
+          renderAll();
+        }
+      } finally {
+        isApplyingRemote = false;
+      }
+    }
+
+    function handleRemoteSnapshot(snap) {
+      if (!syncAuthed) return;
+
+      if (!snap.exists()) {
+        // 최초 로그인인데 클라우드 문서가 없으면 이 기기의 현재 상태를 첫 데이터로 업로드
+        if (!hasResolvedInitialSnapshot) {
+          hasResolvedInitialSnapshot = true;
+          lastPushedStateJson = null;
+          pendingLocalWrite = true;
+          syncStatus = 'saving';
+          renderSyncUI();
+          flushSyncWrite();
+        }
+        return;
+      }
+
+      const data = snap.data() || {};
+      const meta = snap.metadata || {};
+
+      const byEmail = typeof data.updatedBy === 'string' ? data.updatedBy.toLowerCase() : '';
+      const byLabel = SYNC_USER_LABELS[byEmail] || byEmail;
+      const at = (data.updatedAt && typeof data.updatedAt.toDate === 'function') ? data.updatedAt.toDate() : null;
+      if (byEmail || at) {
+        lastSyncedInfo = { byEmail, byLabel, at };
+      }
+
+      const wasInitial = !hasResolvedInitialSnapshot;
+      hasResolvedInitialSnapshot = true;
+
+      const remote = data.state ? sanitizeState(data.state) : null;
+      if (remote) {
+        const incomingJson = JSON.stringify(remote);
+        const currentJson = JSON.stringify(sanitizeState(state));
+        if (incomingJson === currentJson) {
+          lastPushedStateJson = incomingJson;
+          if (pendingLocalWrite && !isWriteInFlight) pendingLocalWrite = false;
+        } else if (!pendingLocalWrite && !isWriteInFlight && !meta.hasPendingWrites) {
+          applyRemoteState(remote);
+          if (wasInitial) {
+            showToast('클라우드에 저장된 최신 데이터를 불러왔어요');
+          } else {
+            showToast(`${byLabel || '다른 기기'}의 변경사항을 실시간으로 반영했어요`);
+          }
+        }
+      }
+
+      if (syncStatus !== 'saving' && syncStatus !== 'saved') {
+        syncStatus = (typeof navigator !== 'undefined' && navigator.onLine === false) ? 'offline' : 'live';
+      }
+      renderSyncUI();
+    }
+
+    function scheduleSyncWrite(immediate) {
+      if (!syncAuthed || !fbDb || !fbMods) return;
+      if (isApplyingRemote) return;
+
+      const json = JSON.stringify(sanitizeState(state));
+      if (json === lastPushedStateJson) return;
+
+      pendingLocalWrite = true;
+      if (writeTimer) {
+        clearTimeout(writeTimer);
+        writeTimer = null;
+      }
+      if (syncStatus !== 'saving') {
+        syncStatus = 'saving';
+        renderSyncUI();
+      }
+
+      if (immediate) {
+        flushSyncWrite();
+      } else {
+        writeTimer = setTimeout(() => {
+          writeTimer = null;
+          flushSyncWrite();
+        }, SYNC_DEBOUNCE_MS);
+      }
+    }
+
+    async function flushSyncWrite() {
+      if (!syncAuthed || !fbDb || !fbMods || !syncDocRef) return;
+      if (isApplyingRemote || isWriteInFlight) return;
+
+      const payload = sanitizeState(state);
+      const jsonToSend = JSON.stringify(payload);
+      if (jsonToSend === lastPushedStateJson) {
+        pendingLocalWrite = false;
+        if (syncStatus === 'saving') {
+          syncStatus = (typeof navigator !== 'undefined' && navigator.onLine === false) ? 'offline' : 'live';
+          renderSyncUI();
+        }
+        return;
+      }
+
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        pendingLocalWrite = true;
+        syncStatus = 'offline';
+        renderSyncUI();
+        return;
+      }
+
+      isWriteInFlight = true;
+      pendingLocalWrite = true;
+      syncStatus = 'saving';
+      renderSyncUI();
+
+      try {
+        await fbMods.setDoc(syncDocRef, {
+          state: payload,
+          updatedAt: fbMods.serverTimestamp(),
+          updatedBy: syncEmail
+        });
+        isWriteInFlight = false;
+        lastPushedStateJson = jsonToSend;
+
+        const latestJson = JSON.stringify(sanitizeState(state));
+        if (latestJson !== lastPushedStateJson) {
+          pendingLocalWrite = true;
+          scheduleSyncWrite(true);
+        } else {
+          pendingLocalWrite = false;
+          syncStatus = 'saved';
+          renderSyncUI();
+          clearTimeout(savedStatusTimer);
+          savedStatusTimer = setTimeout(() => {
+            if (syncStatus === 'saved') {
+              syncStatus = (typeof navigator !== 'undefined' && navigator.onLine === false) ? 'offline' : 'live';
+              renderSyncUI();
+            }
+          }, 2500);
+        }
+      } catch (err) {
+        isWriteInFlight = false;
+        handleSyncError(err);
+      }
+    }
+
+    function toastSyncErrorThrottled(msg) {
+      const now = Date.now();
+      if (now - lastSyncErrorToastAt < 5000) return;
+      lastSyncErrorToastAt = now;
+      showToast(msg);
+    }
+
+    function handleSyncError(err) {
+      const code = (err && err.code) ? String(err.code) : '';
+      console.warn('[sync] 동기화 오류', err);
+      if (code === 'permission-denied') {
+        pendingLocalWrite = false;
+        isWriteInFlight = false;
+        syncStatus = 'offline';
+        renderSyncUI();
+        toastSyncErrorThrottled('동기화 권한이 없어 이 기기에만 저장됩니다');
+        return;
+      }
+      syncStatus = 'offline';
+      renderSyncUI();
+      if (code === 'unavailable' || (typeof navigator !== 'undefined' && navigator.onLine === false)) {
+        toastSyncErrorThrottled('인터넷 연결이 끊겨 이 기기에만 저장됩니다');
+      } else {
+        toastSyncErrorThrottled('실시간 동기화 중 문제가 생겨 이 기기에만 저장됩니다');
+      }
+    }
+
+    async function signInWithGoogleSync() {
+      if (!fbAuth || !fbMods) {
+        showToast(fbLoadFailed
+          ? 'Firebase를 불러오지 못해 로그인할 수 없어요. 인터넷 연결을 확인해 주세요'
+          : '동기화를 준비하는 중이에요. 잠시 후 다시 시도해 주세요');
+        return;
+      }
+      if (syncSigningIn) return;
+      syncSigningIn = true;
+      renderSyncUI();
+
+      const provider = new fbMods.GoogleAuthProvider();
+      try {
+        await fbMods.signInWithPopup(fbAuth, provider);
+      } catch (err) {
+        const code = (err && err.code) ? String(err.code) : '';
+        const shouldRedirect = (code === 'auth/popup-blocked' || code === 'auth/cancelled-popup-request' || code === 'auth/operation-not-supported-in-this-environment');
+        if (shouldRedirect) {
+          try {
+            await fbMods.signInWithRedirect(fbAuth, provider);
+            return;
+          } catch (redirectErr) {
+            showToast(friendlyAuthError(redirectErr));
+          }
+        } else if (code !== 'auth/popup-closed-by-user') {
+          showToast(friendlyAuthError(err));
+        }
+      } finally {
+        syncSigningIn = false;
+        renderSyncUI();
+      }
+    }
+
+    async function signOutSync() {
+      if (!fbAuth || !fbMods) return;
+      try {
+        if (pendingLocalWrite && syncAuthed) {
+          if (writeTimer) {
+            clearTimeout(writeTimer);
+            writeTimer = null;
+          }
+          await flushSyncWrite();
+        }
+        await fbMods.signOut(fbAuth);
+        showToast('로그아웃했어요. 이 기기의 데이터는 그대로 유지됩니다');
+      } catch (err) {
+        showToast('로그아웃 중 문제가 발생했어요');
+      }
+    }
+
+    window.addEventListener('online', () => {
+      if (!syncAuthed) return;
+      if (pendingLocalWrite) {
+        scheduleSyncWrite(true);
+      } else if (syncStatus === 'offline') {
+        syncStatus = 'live';
+        renderSyncUI();
+      }
+    });
+
+    window.addEventListener('offline', () => {
+      if (!syncAuthed) return;
+      if (syncStatus !== 'saving') {
+        syncStatus = 'offline';
+        renderSyncUI();
+      }
+    });
+
+    window.addEventListener('pagehide', () => {
+      if (syncAuthed && pendingLocalWrite && writeTimer) {
+        clearTimeout(writeTimer);
+        writeTimer = null;
+        flushSyncWrite();
+      }
+    });
+
+    // ---------------------------------------------------------------------
+    // 16. 초기화 및 리사이즈 처리
     // ---------------------------------------------------------------------
     function bindListeners() {
       ['set-target-goal', 'set-initial-balance'].forEach(id => {
@@ -2964,6 +3612,8 @@
       switchTab('home');
 
       window.addEventListener('resize', handleResize);
+      document.addEventListener('focusout', handleSyncFocusOut);
+      initFirebaseSync();
     }
 
     if (document.readyState === 'complete') {
